@@ -1,4 +1,4 @@
-const CACHE_NAME = "horizons-cache-v6";
+const CACHE_NAME = "horizons-cache-v7";
 const ASSETS = [
   "./",
   "./index.html",
