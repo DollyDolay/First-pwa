@@ -1,1 +1,1632 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#0b0f17" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="HORIZONS" />
+  <link rel="apple-touch-icon" href="icon-192.png" />
+  <link rel="manifest" href="manifest.json" />
+  <title>HORIZONS — Планировщик</title>
+  <style>
+    :root {
+      --bg: #0b0f17;
+      --surface: #141a26;
+      --surface-2: #1c2433;
+      --border: #263044;
+      --text: #f3f6fc;
+      --muted: #8b98b2;
+      --accent: #3b82f6;
+      --accent-soft: rgba(59, 130, 246, 0.16);
+      --ok: #22c55e;
+      --warn: #f59e0b;
+      --orange: #f97316;
+      --danger: #ef4444;
+      --danger-soft: rgba(239, 68, 68, 0.16);
+      --radius: 16px;
+    }
 
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    input, textarea, select {
+      user-select: text;
+      font-family: inherit;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
+      min-height: 100dvh;
+      overflow-x: hidden;
+    }
+
+    .app {
+      max-width: 520px;
+      margin: 0 auto;
+      padding: calc(10px + env(safe-area-inset-top)) 14px calc(100px + env(safe-area-inset-bottom));
+    }
+
+    /* Header */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+    }
+    .brand {
+      font-size: 1.05rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+    }
+    .brand span {
+      color: var(--muted);
+      font-weight: 500;
+    }
+    .icon-btn {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 12px;
+      padding: 7px 10px;
+      font-size: 0.9rem;
+      cursor: pointer;
+    }
+
+    /* Tabs */
+    .tabs {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 4px;
+      gap: 4px;
+      margin-bottom: 16px;
+    }
+    .tab {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-size: 0.78rem;
+      font-weight: 600;
+      padding: 8px 2px;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: 0.15s;
+    }
+    .tab.active {
+      background: var(--surface-2);
+      color: var(--text);
+      box-shadow: 0 2px 8px rgba(0,0,0,0.28);
+    }
+
+    /* Headings & Controls */
+    .section-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
+      gap: 8px;
+    }
+    .title-lg {
+      font-size: 1.35rem;
+      font-weight: 700;
+      margin: 0;
+    }
+    .subtitle {
+      font-size: 0.82rem;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+    .btn-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin: 12px 0;
+    }
+    .btn {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      border-radius: 12px;
+      padding: 9px 12px;
+      font-size: 0.84rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .btn-primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+    .btn-danger {
+      background: var(--danger-soft);
+      border-color: rgba(239,68,68,0.45);
+      color: #fca5a5;
+    }
+    .btn-ok {
+      background: rgba(34,197,94,0.16);
+      border-color: rgba(34,197,94,0.45);
+      color: #86efac;
+    }
+    .btn-sm {
+      padding: 6px 10px;
+      font-size: 0.78rem;
+      border-radius: 10px;
+    }
+
+    /* Week Strip */
+    .week-strip {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 6px;
+      margin: 12px 0 16px;
+    }
+    .day-pill {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 8px 4px;
+      text-align: center;
+      cursor: pointer;
+      transition: 0.15s;
+    }
+    .day-pill.selected {
+      background: var(--accent);
+      border-color: #60a5fa;
+      color: #fff;
+      box-shadow: 0 4px 16px rgba(59,130,246,0.35);
+    }
+    .day-pill .dow {
+      font-size: 0.68rem;
+      color: var(--muted);
+      font-weight: 600;
+    }
+    .day-pill.selected .dow { color: rgba(255,255,255,0.85); }
+    .day-pill .num {
+      font-size: 0.95rem;
+      font-weight: 700;
+      margin: 2px 0;
+    }
+    .load-bar {
+      height: 4px;
+      border-radius: 4px;
+      margin: 4px 4px 0;
+      background: var(--border);
+    }
+    .load-low { background: var(--ok); }
+    .load-mid { background: var(--warn); }
+    .load-high { background: var(--orange); }
+    .load-over { background: var(--danger); }
+
+    /* Group Labels */
+    .group-label {
+      font-size: 0.72rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin: 16px 0 8px;
+      font-weight: 700;
+    }
+
+    /* Swipeable Task Card */
+    .task-swipe-wrap {
+      position: relative;
+      overflow: hidden;
+      border-radius: var(--radius);
+      margin-bottom: 10px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+    }
+    .task-swipe-wrap.is-alert {
+      border-color: rgba(239, 68, 68, 0.75);
+    }
+    .swipe-actions-bg {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      justify-content: space-between;
+      align-items: stretch;
+      pointer-events: auto;
+    }
+    .swipe-btn {
+      width: 38%;
+      border: none;
+      color: #fff;
+      font-weight: 700;
+      font-size: 0.86rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+    .swipe-btn-move {
+      background: #2563eb;
+    }
+    .swipe-btn-done {
+      background: #16a34a;
+    }
+    .task-card {
+      position: relative;
+      z-index: 2;
+      background: var(--surface);
+      padding: 12px 14px;
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+      touch-action: pan-y;
+    }
+    .task-card.is-alert {
+      background: linear-gradient(90deg, rgba(239,68,68,0.16), var(--surface) 75%);
+    }
+    .task-card.done {
+      opacity: 0.55;
+    }
+    .task-card.done .task-title {
+      text-decoration: line-through;
+    }
+    .task-time {
+      min-width: 48px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--text);
+      font-variant-numeric: tabular-nums;
+      padding-top: 2px;
+    }
+    .task-time.empty {
+      color: var(--muted);
+      font-weight: 500;
+      font-size: 0.74rem;
+    }
+    .task-body {
+      flex: 1;
+      min-width: 0;
+    }
+    .task-title {
+      font-size: 0.94rem;
+      font-weight: 600;
+      line-height: 1.3;
+      word-break: break-word;
+    }
+    .task-badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      margin-top: 6px;
+    }
+    .badge {
+      font-size: 0.7rem;
+      font-weight: 600;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: var(--surface-2);
+      color: var(--muted);
+    }
+    .badge.p1 { background: rgba(34,197,94,0.16); color: #86efac; }
+    .badge.p2 { background: rgba(245,158,11,0.18); color: #fcd34d; }
+    .badge.p3 { background: rgba(239,68,68,0.2); color: #fca5a5; }
+    .badge.alert { background: var(--danger); color: #fff; font-weight: 800; }
+
+    .check-circle {
+      width: 22px;
+      height: 22px;
+      border-radius: 7px;
+      border: 2px solid var(--border);
+      background: transparent;
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.8rem;
+      flex-shrink: 0;
+      margin-top: 2px;
+      cursor: pointer;
+    }
+    .check-circle.checked {
+      background: var(--ok);
+      border-color: var(--ok);
+    }
+
+    /* Card Box */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px;
+      margin-bottom: 12px;
+    }
+
+    /* Month Heatmap Grid */
+    .cal-dow {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 6px;
+      margin-bottom: 6px;
+      text-align: center;
+      font-size: 0.72rem;
+      color: var(--muted);
+      font-weight: 600;
+    }
+    .cal-grid {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 6px;
+    }
+    .cal-cell {
+      aspect-ratio: 1 / 1;
+      border-radius: 10px;
+      background: var(--surface-2);
+      border: 1px solid transparent;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.86rem;
+      font-weight: 700;
+      cursor: pointer;
+      position: relative;
+    }
+    .cal-cell.empty { background: transparent; cursor: default; }
+    .cal-cell.lv-0 { background: #1a2232; color: var(--text); }
+    .cal-cell.lv-1 { background: rgba(34,197,94,0.28); color: #dcfce7; }
+    .cal-cell.lv-2 { background: rgba(245,158,11,0.32); color: #fef3c7; }
+    .cal-cell.lv-3 { background: rgba(249,115,22,0.42); color: #ffedd5; }
+    .cal-cell.lv-4 { background: rgba(239,68,68,0.52); color: #fee2e2; }
+    .cal-cell.selected {
+      border: 2px solid #60a5fa;
+      box-shadow: 0 0 0 2px rgba(59,130,246,0.28);
+    }
+    .cal-dot-alert {
+      position: absolute;
+      top: 3px;
+      right: 4px;
+      font-size: 0.65rem;
+      color: #fff;
+      background: var(--danger);
+      border-radius: 50%;
+      width: 13px;
+      height: 13px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 900;
+    }
+
+    /* Progress bar */
+    .progress-track {
+      height: 8px;
+      background: var(--surface-2);
+      border-radius: 99px;
+      overflow: hidden;
+      margin: 8px 0;
+    }
+    .progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #3b82f6, #60a5fa);
+      border-radius: 99px;
+      transition: width 0.25s ease;
+    }
+
+    /* Bottom Dock */
+    .bottom-dock {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      padding: 10px 24px calc(14px + env(safe-area-inset-bottom));
+      background: linear-gradient(to top, rgba(11,15,23,0.98) 65%, rgba(11,15,23,0));
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 28px;
+      z-index: 40;
+    }
+    .dock-btn {
+      width: 44px;
+      height: 44px;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 1.15rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+    .fab {
+      width: 56px;
+      height: 56px;
+      border-radius: 50%;
+      border: none;
+      background: linear-gradient(135deg, #3b82f6, #2563eb);
+      color: #fff;
+      font-size: 1.9rem;
+      line-height: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 8px 24px rgba(59,130,246,0.45);
+      cursor: pointer;
+    }
+
+    /* Modal / Bottom Sheet */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.65);
+      backdrop-filter: blur(4px);
+      z-index: 100;
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      width: 100%;
+      max-width: 520px;
+      max-height: 88dvh;
+      overflow-y: auto;
+      background: var(--surface);
+      border-top-left-radius: 24px;
+      border-top-right-radius: 24px;
+      border: 1px solid var(--border);
+      padding: 18px 16px calc(22px + env(safe-area-inset-bottom));
+    }
+    .modal-title {
+      font-size: 1.1rem;
+      font-weight: 700;
+      margin: 0 0 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .field {
+      margin-bottom: 12px;
+    }
+    .field label {
+      display: block;
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-bottom: 5px;
+      font-weight: 600;
+    }
+    .input {
+      width: 100%;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      color: var(--text);
+      padding: 10px 12px;
+      font-size: 0.92rem;
+    }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    .slot-card {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px;
+      margin-bottom: 8px;
+    }
+
+    /* 7 days + ... squares */
+    .days-8-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      margin: 10px 0 14px;
+    }
+    .day-sq {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 6px;
+      text-align: center;
+      cursor: pointer;
+      font-size: 0.8rem;
+    }
+    .day-sq.active {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: #93c5fd;
+    }
+    .day-sq strong {
+      display: block;
+      font-size: 1rem;
+      margin-top: 2px;
+    }
+
+    /* Year / Quarter mini grids */
+    .year-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+    }
+    .month-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px;
+      cursor: pointer;
+    }
+    .muted { color: var(--muted); }
+    .empty-state {
+      text-align: center;
+      padding: 26px 14px;
+      color: var(--muted);
+      font-size: 0.88rem;
+      background: var(--surface);
+      border: 1px dashed var(--border);
+      border-radius: var(--radius);
+    }
+    .toast {
+      position: fixed;
+      top: calc(16px + env(safe-area-inset-top));
+      left: 50%;
+      transform: translateX(-50%);
+      background: #1e293b;
+      border: 1px solid #334155;
+      color: #fff;
+      padding: 9px 14px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      z-index: 200;
+      display: none;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.4);
+    }
+    .toast.show { display: block; }
+  </style>
+</head>
+<body>
+  <div id="toast" class="toast"></div>
+
+  <div class="app">
+    <div class="topbar">
+      <div class="brand">HORIZONS <span>/ Планировщик</span></div>
+      <button class="icon-btn" id="btnTodayTop">Сегодня</button>
+    </div>
+
+    <nav class="tabs" id="tabs">
+      <button class="tab active" data-view="day">День</button>
+      <button class="tab" data-view="week">Неделя</button>
+      <button class="tab" data-view="month">Месяц</button>
+      <button class="tab" data-view="quarter">Квартал</button>
+      <button class="tab" data-view="year">Год</button>
+    </nav>
+
+    <main id="viewContainer"></main>
+  </div>
+
+  <div class="bottom-dock">
+    <button class="dock-btn" id="btnSettings" title="Настройки и бэкап">⚙️</button>
+    <button class="fab" id="btnAdd" title="Новая задача">+</button>
+    <button class="dock-btn" id="btnSummary" title="Итог дня">📊</button>
+  </div>
+
+  <!-- Generic Modal -->
+  <div class="modal-backdrop" id="modalBackdrop">
+    <div class="modal" id="modalContent"></div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = "horizons_pwa_v1";
+    const DOW_SHORT = ["Вс", "Пн", "Вт", "Ср", "Чт", "Пт", "Сб"];
+    const DOW_MON = ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"];
+    const MONTHS_RU = ["Январь","Февраль","Март","Апрель","Май","Июнь","Июль","Август","Сентябрь","Октябрь","Ноябрь","Декабрь"];
+    const MONTHS_GEN = ["января","февраля","марта","апреля","мая","июня","июля","августа","сентября","октября","ноября","декабря"];
+
+    // --- Date Helpers ---
+    const pad = n => String(n).padStart(2, "0");
+    function toISO(d) {
+      return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+    }
+    function fromISO(str) {
+      const [y, m, d] = str.split("-").map(Number);
+      return new Date(y, m - 1, d);
+    }
+    function addDays(iso, n) {
+      const d = fromISO(iso);
+      d.setDate(d.getDate() + n);
+      return toISO(d);
+    }
+    function getTodayISO() {
+      return toISO(new Date());
+    }
+    function startOfWeekISO(iso) {
+      const d = fromISO(iso);
+      const day = d.getDay();
+      const diff = (day === 0 ? -6 : 1 - day);
+      d.setDate(d.getDate() + diff);
+      return toISO(d);
+    }
+    function formatHumanDate(iso) {
+      const d = fromISO(iso);
+      return `${DOW_SHORT[d.getDay()]}, ${d.getDate()} ${MONTHS_GEN[d.getMonth()]}`;
+    }
+    function uid() {
+      return "t_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 7);
+    }
+
+    // --- State ---
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) return JSON.parse(raw);
+      } catch (e) {}
+      const today = getTodayISO();
+      const yest = addDays(today, -1);
+      return {
+        tasks: [
+          { id: uid(), title: "Утренняя тренировка", date: today, time: "08:30", priority: "low", note: "30 мин зал", done: true, conflict: false },
+          { id: uid(), title: "Разбор задач на неделю", date: today, time: "10:00", priority: "high", note: "Сверить ключевые сроки", done: false, conflict: false },
+          { id: uid(), title: "Купить продукты", date: today, time: "", priority: "low", note: "Напоминание без времени", done: false, conflict: false },
+          { id: uid(), title: "Закрыть старый счёт", date: yest, time: "15:00", priority: "high", note: "Пример просроченной задачи", done: false, conflict: false }
+        ],
+        goals: [
+          { id: uid(), scope: "quarter", key: `${new Date().getFullYear()}-Q${Math.floor(new Date().getMonth()/3)+1}`, title: "Запустить личный планировщик", progress: 70 },
+          { id: uid(), scope: "year", key: `${new Date().getFullYear()}`, title: "Выстроить системную рутину", progress: 45 }
+        ]
+      };
+    }
+
+    let state = loadState();
+    let currentView = "day";
+    let selectedDate = getTodayISO();
+
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => el.classList.remove("show"), 2200);
+    }
+
+    // --- Load & Conflict Calculation ---
+    function priorityWeight(p) {
+      if (p === "high") return 1.5;
+      if (p === "medium") return 1.2;
+      return 1.0;
+    }
+    function priorityLabel(p) {
+      if (p === "high") return "Срочно";
+      if (p === "medium") return "Средняя";
+      return "Лёгкая";
+    }
+    function getTasksForDate(iso) {
+      return state.tasks
+        .filter(t => t.date === iso)
+        .sort((a, b) => {
+          if (a.time && !b.time) return -1;
+          if (!a.time && b.time) return 1;
+          return (a.time || "").localeCompare(b.time || "");
+        });
+    }
+    function getDayLoadScore(iso) {
+      const tasks = state.tasks.filter(t => t.date === iso && !t.done);
+      // Совокупно по кол-ву задач и их срочности (порог красного = 7)
+      const count = tasks.length;
+      const weighted = tasks.reduce((sum, t) => sum + priorityWeight(t.priority), 0);
+      return Math.max(count, Math.round(weighted * 10) / 10);
+    }
+    function getLoadLevel(score) {
+      if (score <= 0) return 0;
+      if (score < 3) return 1;     // зелёный
+      if (score < 5) return 2;     // жёлтый
+      if (score < 7) return 3;     // оранжевый
+      return 4;                    // красный (порог 7+)
+    }
+    function getLoadClass(level) {
+      return ["", "load-low", "load-mid", "load-high", "load-over"][level] || "";
+    }
+    function isOverdue(task) {
+      return !task.done && task.date < getTodayISO();
+    }
+    function hasTimeConflict(date, time, excludeId = null) {
+      if (!time) return false;
+      return state.tasks.some(t => t.date === date && t.time === time && t.id !== excludeId && !t.done);
+    }
+
+    // --- ICS Export (Reminders in iPhone Calendar) ---
+    function exportTaskToICS(task) {
+      const d = task.date.replace(/-/g, "");
+      let dtStart = d;
+      let dtEnd = d;
+      if (task.time) {
+        const [hh, mm] = task.time.split(":");
+        dtStart = `${d}T${hh}${mm}00`;
+        const endH = pad((Number(hh) + 1) % 24);
+        dtEnd = `${d}T${endH}${mm}00`;
+      }
+      const ics = [
+        "BEGIN:VCALENDAR",
+        "VERSION:2.0",
+        "PRODID:-//HORIZONS//PWA//RU",
+        "BEGIN:VEVENT",
+        `UID:${task.id}@horizons.pwa`,
+        `SUMMARY:${task.title}`,
+        `DESCRIPTION:${(task.note || "").replace(/\n/g, "\\n")}`,
+        task.time ? `DTSTART:${dtStart}` : `DTSTART;VALUE=DATE:${dtStart}`,
+        task.time ? `DTEND:${dtEnd}` : `DTEND;VALUE=DATE:${dtEnd}`,
+        "BEGIN:VALARM",
+        "TRIGGER:-PT15M",
+        "ACTION:DISPLAY",
+        `DESCRIPTION:Напоминание: ${task.title}`,
+        "END:VALARM",
+        "END:VEVENT",
+        "END:VCALENDAR"
+      ].join("\r\n");
+
+      const blob = new Blob([ics], { type: "text/calendar;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `horizons-${task.date}.ics`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast("Файл .ics готов для Календаря iPhone");
+    }
+
+    // --- Render Router ---
+    function render() {
+      document.querySelectorAll(".tab").forEach(btn => {
+        btn.classList.toggle("active", btn.dataset.view === currentView);
+      });
+      const container = document.getElementById("viewContainer");
+      if (currentView === "day") container.innerHTML = renderDayView();
+      else if (currentView === "week") container.innerHTML = renderWeekView();
+      else if (currentView === "month") container.innerHTML = renderMonthView();
+      else if (currentView === "quarter") container.innerHTML = renderQuarterView();
+      else container.innerHTML = renderYearView();
+
+      bindViewEvents();
+    }
+
+    function renderWeekStrip() {
+      const start = startOfWeekISO(selectedDate);
+      let html = `<div class="week-strip">`;
+      for (let i = 0; i < 7; i++) {
+        const iso = addDays(start, i);
+        const d = fromISO(iso);
+        const score = getDayLoadScore(iso);
+        const lv = getLoadLevel(score);
+        html += `
+          <div class="day-pill ${iso === selectedDate ? "selected" : ""}" data-pick-date="${iso}">
+            <div class="dow">${DOW_MON[i]}</div>
+            <div class="num">${d.getDate()}</div>
+            <div class="load-bar ${getLoadClass(lv)}"></div>
+          </div>`;
+      }
+      html += `</div>`;
+      return html;
+    }
+
+    function renderTaskItem(t) {
+      const alert = isOverdue(t) || t.conflict;
+      const pClass = t.priority === "high" ? "p3" : t.priority === "medium" ? "p2" : "p1";
+      return `
+        <div class="task-swipe-wrap ${alert ? "is-alert" : ""}" data-task-id="${t.id}">
+          <div class="swipe-actions-bg">
+            <button class="swipe-btn swipe-btn-move" data-action="move" data-id="${t.id}">Перенос</button>
+            <button class="swipe-btn swipe-btn-done" data-action="done" data-id="${t.id}">Готово</button>
+          </div>
+          <div class="task-card ${alert ? "is-alert" : ""} ${t.done ? "done" : ""}" data-card-id="${t.id}">
+            <div class="task-time ${t.time ? "" : "empty"}">${t.time || "Весь день"}</div>
+            <div class="task-body" data-open-task="${t.id}">
+              <div class="task-title">${escapeHtml(t.title)}</div>
+              <div class="task-badges">
+                ${alert ? `<span class="badge alert">! ${isOverdue(t) ? "Просрочено" : "Конфликт времени"}</span>` : ""}
+                <span class="badge ${pClass}">${priorityLabel(t.priority)}</span>
+                ${t.note ? `<span class="badge">📝 Заметка</span>` : ""}
+              </div>
+            </div>
+            <button class="check-circle ${t.done ? "checked" : ""}" data-toggle-done="${t.id}">${t.done ? "✓" : ""}</button>
+          </div>
+        </div>`;
+    }
+
+    function escapeHtml(s) {
+      return String(s).replace(/[&<>"']/g, m => ({
+        "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+      }[m]));
+    }
+
+    // --- 1. Day View ---
+    function renderDayView() {
+      const tasks = getTasksForDate(selectedDate);
+      const doneCount = tasks.filter(t => t.done).length;
+      const pct = tasks.length ? Math.round((doneCount / tasks.length) * 100) : 0;
+      const load = getDayLoadScore(selectedDate);
+      const timed = tasks.filter(t => t.time);
+      const untimed = tasks.filter(t => !t.time);
+
+      return `
+        <div class="section-head">
+          <div>
+            <h1 class="title-lg">${formatHumanDate(selectedDate)}</h1>
+            <div class="subtitle">${pct}% готово (${doneCount} из ${tasks.length}) · Нагрузка: ${load} / 7</div>
+          </div>
+          <div style="display:flex;gap:6px;">
+            <button class="icon-btn" data-shift-day="-1">‹</button>
+            <button class="icon-btn" data-shift-day="1">›</button>
+          </div>
+        </div>
+
+        ${renderWeekStrip()}
+
+        <div class="btn-row">
+          <button class="btn" id="btnUnloadDay">🧹 Разгрузить день</button>
+          <button class="btn" id="btnDaySummaryInline">📊 Итог дня</button>
+        </div>
+
+        <div class="group-label">Расписание дня</div>
+        ${timed.length ? timed.map(renderTaskItem).join("") : `<div class="empty-state">Нет задач с точным временем</div>`}
+
+        <div class="group-label">Напоминания (без времени)</div>
+        ${untimed.length ? untimed.map(renderTaskItem).join("") : `<div class="empty-state">Напоминаний на этот день нет</div>`}
+      `;
+    }
+
+    // --- 2. Week View ---
+    function renderWeekView() {
+      const start = startOfWeekISO(selectedDate);
+      let cards = "";
+      for (let i = 0; i < 7; i++) {
+        const iso = addDays(start, i);
+        const tasks = getTasksForDate(iso);
+        const score = getDayLoadScore(iso);
+        const lv = getLoadLevel(score);
+        const overdueCount = tasks.filter(t => isOverdue(t) || t.conflict).length;
+        cards += `
+          <div class="card" style="cursor:pointer;" data-open-day="${iso}">
+            <div class="section-head" style="margin-bottom:6px;">
+              <div>
+                <strong>${DOW_MON[i]}, ${fromISO(iso).getDate()} ${MONTHS_GEN[fromISO(iso).getMonth()]}</strong>
+                <div class="subtitle">Задач: ${tasks.length} · Нагрузка: ${score}/7 ${overdueCount ? `· <span style="color:#fca5a5;">! ${overdueCount}</span>` : ""}</div>
+              </div>
+              <span class="badge ${lv >= 4 ? "p3" : lv >= 2 ? "p2" : "p1"}">${lv >= 4 ? "Перегруз" : lv === 3 ? "Плотно" : lv === 2 ? "Средне" : lv === 1 ? "Легко" : "Свободно"}</span>
+            </div>
+            <div class="load-bar ${getLoadClass(lv)}" style="margin:6px 0 0;height:6px;"></div>
+          </div>`;
+      }
+      return `
+        <div class="section-head">
+          <div>
+            <h1 class="title-lg">Неделя</h1>
+            <div class="subtitle">${formatHumanDate(start)} — ${formatHumanDate(addDays(start, 6))}</div>
+          </div>
+          <div style="display:flex;gap:6px;">
+            <button class="icon-btn" data-shift-day="-7">‹</button>
+            <button class="icon-btn" data-shift-day="7">›</button>
+          </div>
+        </div>
+        ${cards}
+      `;
+    }
+
+    // --- 3. Month View ---
+    function renderMonthView() {
+      const d = fromISO(selectedDate);
+      const y = d.getFullYear(), m = d.getMonth();
+      const firstDay = new Date(y, m, 1);
+      const startOffset = (firstDay.getDay() === 0 ? 6 : firstDay.getDay() - 1);
+      const daysInMonth = new Date(y, m + 1, 0).getDate();
+
+      let cells = "";
+      for (let i = 0; i < startOffset; i++) cells += `<div class="cal-cell empty"></div>`;
+      for (let day = 1; day <= daysInMonth; day++) {
+        const iso = `${y}-${pad(m+1)}-${pad(day)}`;
+        const score = getDayLoadScore(iso);
+        const lv = getLoadLevel(score);
+        const hasAlert = state.tasks.some(t => t.date === iso && (isOverdue(t) || t.conflict));
+        cells += `
+          <div class="cal-cell lv-${lv} ${iso === selectedDate ? "selected" : ""}" data-pick-month-day="${iso}">
+            ${day}
+            ${hasAlert ? `<span class="cal-dot-alert">!</span>` : ""}
+          </div>`;
+      }
+
+      const selTasks = getTasksForDate(selectedDate);
+      return `
+        <div class="section-head">
+          <div>
+            <h1 class="title-lg">${MONTHS_RU[m]} ${y}</h1>
+            <div class="subtitle">Тепловая карта нагрузки (красный = 7+)</div>
+          </div>
+          <div style="display:flex;gap:6px;">
+            <button class="icon-btn" id="prevMonth">‹</button>
+            <button class="icon-btn" id="nextMonth">›</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="cal-dow">${DOW_MON.map(x => `<div>${x}</div>`).join("")}</div>
+          <div class="cal-grid">${cells}</div>
+        </div>
+
+        <div class="section-head">
+          <div class="group-label" style="margin:0;">Задачи на ${formatHumanDate(selectedDate)}</div>
+          <button class="btn btn-sm" id="btnUnloadDay">🧹 Разгрузить</button>
+        </div>
+        <div style="margin-top:8px;">
+          ${selTasks.length ? selTasks.map(renderTaskItem).join("") : `<div class="empty-state">На этот день задач нет</div>`}
+        </div>
+      `;
+    }
+
+    // --- 4. Quarter View ---
+    function renderQuarterView() {
+      const d = fromISO(selectedDate);
+      const y = d.getFullYear();
+      const q = Math.floor(d.getMonth() / 3) + 1;
+      const qKey = `${y}-Q${q}`;
+      const startM = (q - 1) * 3;
+      const goals = state.goals.filter(g => g.scope === "quarter" && g.key === qKey);
+
+      let monthsHtml = "";
+      for (let i = 0; i < 3; i++) {
+        const m = startM + i;
+        const prefix = `${y}-${pad(m+1)}-`;
+        const mTasks = state.tasks.filter(t => t.date.startsWith(prefix));
+        const mDone = mTasks.filter(t => t.done).length;
+        const pct = mTasks.length ? Math.round((mDone / mTasks.length) * 100) : 0;
+        monthsHtml += `
+          <div class="month-card" data-jump-month="${y}-${pad(m+1)}-01">
+            <strong>${MONTHS_RU[m]}</strong>
+            <div class="subtitle">${mDone}/${mTasks.length} задач (${pct}%)</div>
+            <div class="progress-track"><div class="progress-fill" style="width:${pct}%"></div></div>
+          </div>`;
+      }
+
+      return `
+        <div class="section-head">
+          <div>
+            <h1 class="title-lg">${q}-й квартал ${y}</h1>
+            <div class="subtitle">Цели квартала и плотность по месяцам</div>
+          </div>
+          <button class="btn btn-sm btn-primary" data-add-goal="quarter" data-goal-key="${qKey}">+ Цель</button>
+        </div>
+
+        <div class="group-label">Месяцы квартала</div>
+        <div style="display:grid;gap:10px;">${monthsHtml}</div>
+
+        <div class="group-label">Цели квартала</div>
+        ${goals.length ? goals.map(renderGoalCard).join("") : `<div class="empty-state">Добавьте главные цели на квартал</div>`}
+      `;
+    }
+
+    // --- 5. Year View ---
+    function renderYearView() {
+      const y = fromISO(selectedDate).getFullYear();
+      const yKey = String(y);
+      const goals = state.goals.filter(g => g.scope === "year" && g.key === yKey);
+
+      let grid = "";
+      for (let m = 0; m < 12; m++) {
+        const prefix = `${y}-${pad(m+1)}-`;
+        const mTasks = state.tasks.filter(t => t.date.startsWith(prefix));
+        const mDone = mTasks.filter(t => t.done).length;
+        const pct = mTasks.length ? Math.round((mDone / mTasks.length) * 100) : 0;
+        grid += `
+          <div class="month-card" data-jump-month="${y}-${pad(m+1)}-01">
+            <strong>${MONTHS_RU[m]}</strong>
+            <div class="subtitle">${mTasks.length} задач · ${pct}%</div>
+            <div class="progress-track"><div class="progress-fill" style="width:${pct}%"></div></div>
+          </div>`;
+      }
+
+      return `
+        <div class="section-head">
+          <div>
+            <h1 class="title-lg">${y} год</h1>
+            <div class="subtitle">Обзор плотности и годовых целей</div>
+          </div>
+          <button class="btn btn-sm btn-primary" data-add-goal="year" data-goal-key="${yKey}">+ Цель</button>
+        </div>
+
+        <div class="year-grid">${grid}</div>
+
+        <div class="group-label">Цели года</div>
+        ${goals.length ? goals.map(renderGoalCard).join("") : `<div class="empty-state">Добавьте ключевые цели на ${y} год</div>`}
+      `;
+    }
+
+    function renderGoalCard(g) {
+      return `
+        <div class="card">
+          <div class="section-head" style="margin-bottom:4px;">
+            <strong>${escapeHtml(g.title)}</strong>
+            <span class="badge p1">${g.progress}%</span>
+          </div>
+          <div class="progress-track"><div class="progress-fill" style="width:${g.progress}%"></div></div>
+          <input type="range" min="0" max="100" value="${g.progress}" data-goal-slider="${g.id}" style="width:100%;" />
+          <div style="text-align:right;margin-top:4px;">
+            <button class="btn btn-sm btn-danger" data-del-goal="${g.id}">Удалить</button>
+          </div>
+        </div>`;
+    }
+
+    // --- Event Binding & Swipe Logic ---
+    function bindViewEvents() {
+      document.querySelectorAll("[data-pick-date]").forEach(el => {
+        el.onclick = () => { selectedDate = el.dataset.pickDate; render(); };
+      });
+      document.querySelectorAll("[data-pick-month-day]").forEach(el => {
+        el.onclick = () => { selectedDate = el.dataset.pickMonthDay; render(); };
+      });
+      document.querySelectorAll("[data-open-day]").forEach(el => {
+        el.onclick = () => { selectedDate = el.dataset.openDay; currentView = "day"; render(); };
+      });
+      document.querySelectorAll("[data-shift-day]").forEach(el => {
+        el.onclick = () => { selectedDate = addDays(selectedDate, Number(el.dataset.shiftDay)); render(); };
+      });
+      document.querySelectorAll("[data-jump-month]").forEach(el => {
+        el.onclick = () => { selectedDate = el.dataset.jumpMonth; currentView = "month"; render(); };
+      });
+      const prevM = document.getElementById("prevMonth");
+      const nextM = document.getElementById("nextMonth");
+      if (prevM) prevM.onclick = () => {
+        const d = fromISO(selectedDate); d.setMonth(d.getMonth() - 1); selectedDate = toISO(d); render();
+      };
+      if (nextM) nextM.onclick = () => {
+        const d = fromISO(selectedDate); d.setMonth(d.getMonth() + 1); selectedDate = toISO(d); render();
+      };
+
+      const unloadBtn = document.getElementById("btnUnloadDay");
+      if (unloadBtn) unloadBtn.onclick = openUnloadDayModal;
+
+      const sumInline = document.getElementById("btnDaySummaryInline");
+      if (sumInline) sumInline.onclick = openDaySummaryModal;
+
+      document.querySelectorAll("[data-toggle-done]").forEach(btn => {
+        btn.onclick = (e) => {
+          e.stopPropagation();
+          const t = state.tasks.find(x => x.id === btn.dataset.toggleDone);
+          if (t) { t.done = !t.done; saveState(); render(); }
+        };
+      });
+
+      document.querySelectorAll("[data-open-task]").forEach(el => {
+        el.onclick = () => {
+          const t = state.tasks.find(x => x.id === el.dataset.openTask);
+          if (t) openTaskDetailModal(t);
+        };
+      });
+
+      // Swipe action buttons
+      document.querySelectorAll(".swipe-btn-done").forEach(btn => {
+        btn.onclick = () => {
+          const t = state.tasks.find(x => x.id === btn.dataset.id);
+          if (t) { t.done = true; saveState(); showToast("Выполнено!"); render(); }
+        };
+      });
+      document.querySelectorAll(".swipe-btn-move").forEach(btn => {
+        btn.onclick = () => {
+          const t = state.tasks.find(x => x.id === btn.dataset.id);
+          if (t) openRescheduleModal(t);
+        };
+      });
+
+      // Goals
+      document.querySelectorAll("[data-add-goal]").forEach(btn => {
+        btn.onclick = () => openAddGoalModal(btn.dataset.addGoal, btn.dataset.goalKey);
+      });
+      document.querySelectorAll("[data-goal-slider]").forEach(inp => {
+        inp.onchange = () => {
+          const g = state.goals.find(x => x.id === inp.dataset.goalSlider);
+          if (g) { g.progress = Number(inp.value); saveState(); render(); }
+        };
+      });
+      document.querySelectorAll("[data-del-goal]").forEach(btn => {
+        btn.onclick = () => {
+          state.goals = state.goals.filter(x => x.id !== btn.dataset.delGoal);
+          saveState(); render();
+        };
+      });
+
+      // Touch swipe 35% left/right
+      document.querySelectorAll(".task-card").forEach(card => {
+        let startX = 0, currentX = 0, dragging = false;
+        card.addEventListener("touchstart", e => {
+          startX = e.touches[0].clientX;
+          dragging = true;
+          card.style.transition = "none";
+        }, { passive: true });
+        card.addEventListener("touchmove", e => {
+          if (!dragging) return;
+          currentX = e.touches[0].clientX - startX;
+          const limit = card.offsetWidth * 0.42;
+          const clamped = Math.max(-limit, Math.min(limit, currentX));
+          card.style.transform = `translateX(${clamped}px)`;
+        }, { passive: true });
+        card.addEventListener("touchend", () => {
+          if (!dragging) return;
+          dragging = false;
+          card.style.transition = "transform 0.2s cubic-bezier(0.22, 1, 0.36, 1)";
+          const threshold = card.offsetWidth * 0.16;
+          const snap = Math.round(card.offsetWidth * 0.38);
+          if (currentX < -threshold) {
+            card.style.transform = `translateX(-${snap}px)`; // влево -> кнопка Готово
+          } else if (currentX > threshold) {
+            card.style.transform = `translateX(${snap}px)`;  // вправо -> кнопка Перенос
+          } else {
+            card.style.transform = "translateX(0px)";
+          }
+          currentX = 0;
+        });
+      });
+    }
+
+    // --- Modal Helpers ---
+    const backdrop = document.getElementById("modalBackdrop");
+    const modalContent = document.getElementById("modalContent");
+    function openModal(html) {
+      modalContent.innerHTML = html;
+      backdrop.classList.add("open");
+    }
+    function closeModal() {
+      backdrop.classList.remove("open");
+    }
+    backdrop.addEventListener("click", e => {
+      if (e.target === backdrop) closeModal();
+    });
+
+    // --- Add Task Modal (with "Несколько дней") ---
+    function openAddTaskModal() {
+      let multiMode = false;
+      let slots = [{ date: selectedDate, time: "", priority: "medium" }];
+
+      function renderForm() {
+        openModal(`
+          <div class="modal-title">
+            <span>Новая задача</span>
+            <button class="icon-btn" onclick="closeModal()">✕</button>
+          </div>
+          <div class="field">
+            <label>Название задачи</label>
+            <input class="input" id="fTitle" placeholder="Например: Подготовить отчёт" />
+          </div>
+          <div class="field">
+            <label>Заметка</label>
+            <textarea class="input" id="fNote" rows="2" placeholder="Подробности или чек-лист..."></textarea>
+          </div>
+
+          <div class="btn-row">
+            <button class="btn ${!multiMode ? "btn-primary" : ""}" id="modeSingle">Один день</button>
+            <button class="btn ${multiMode ? "btn-primary" : ""}" id="modeMulti">Несколько дней</button>
+          </div>
+
+          <div id="slotsWrap">
+            ${slots.map((s, idx) => `
+              <div class="slot-card">
+                <div class="grid-2">
+                  <div class="field" style="margin-bottom:6px;">
+                    <label>День ${multiMode ? idx + 1 : ""}</label>
+                    <input class="input" type="date" data-slot-date="${idx}" value="${s.date}" />
+                  </div>
+                  <div class="field" style="margin-bottom:6px;">
+                    <label>Время (необяз.)</label>
+                    <input class="input" type="time" data-slot-time="${idx}" value="${s.time}" />
+                  </div>
+                </div>
+                <div class="grid-2" style="align-items:end;">
+                  <div class="field" style="margin-bottom:0;">
+                    <label>Приоритет / срочность</label>
+                    <select class="input" data-slot-prio="${idx}">
+                      <option value="low" ${s.priority==="low"?"selected":""}>Лёгкая</option>
+                      <option value="medium" ${s.priority==="medium"?"selected":""}>Средняя</option>
+                      <option value="high" ${s.priority==="high"?"selected":""}>Срочно / Тяжёлая</option>
+                    </select>
+                  </div>
+                  ${multiMode && slots.length > 1 ? `<button class="btn btn-danger" data-del-slot="${idx}">Удалить день</button>` : `<div></div>`}
+                </div>
+              </div>
+            `).join("")}
+          </div>
+
+          ${multiMode ? `<button class="btn" id="btnAddSlot" style="width:100%;justify-content:center;margin-bottom:12px;">+ Добавить ещё один день</button>` : ""}
+
+          <div class="btn-row" style="margin-top:14px;">
+            <button class="btn btn-primary" id="btnSaveTask" style="flex:1;justify-content:center;">Сохранить</button>
+            <button class="btn" id="btnSaveAndICS">📅 + Напоминание iPhone</button>
+          </div>
+        `);
+
+        const syncSlots = () => {
+          document.querySelectorAll("[data-slot-date]").forEach(el => slots[el.dataset.slotDate].date = el.value);
+          document.querySelectorAll("[data-slot-time]").forEach(el => slots[el.dataset.slotTime].time = el.value);
+          document.querySelectorAll("[data-slot-prio]").forEach(el => slots[el.dataset.slotPrio].priority = el.value);
+        };
+
+        document.getElementById("modeSingle").onclick = () => {
+          syncSlots(); multiMode = false; slots = [slots[0]];
+          const t = document.getElementById("fTitle").value;
+          const n = document.getElementById("fNote").value;
+          renderForm();
+          document.getElementById("fTitle").value = t;
+          document.getElementById("fNote").value = n;
+        };
+        document.getElementById("modeMulti").onclick = () => {
+          syncSlots(); multiMode = true;
+          if (slots.length < 2) slots.push({ date: addDays(slots[0].date, 1), time: slots[0].time, priority: slots[0].priority });
+          const t = document.getElementById("fTitle").value;
+          const n = document.getElementById("fNote").value;
+          renderForm();
+          document.getElementById("fTitle").value = t;
+          document.getElementById("fNote").value = n;
+        };
+
+        const addSlotBtn = document.getElementById("btnAddSlot");
+        if (addSlotBtn) addSlotBtn.onclick = () => {
+          syncSlots();
+          const last = slots[slots.length - 1];
+          slots.push({ date: addDays(last.date, 1), time: last.time, priority: last.priority });
+          const t = document.getElementById("fTitle").value;
+          const n = document.getElementById("fNote").value;
+          renderForm();
+          document.getElementById("fTitle").value = t;
+          document.getElementById("fNote").value = n;
+        };
+
+        document.querySelectorAll("[data-del-slot]").forEach(b => {
+          b.onclick = () => {
+            syncSlots();
+            slots.splice(Number(b.dataset.delSlot), 1);
+            const t = document.getElementById("fTitle").value;
+            const n = document.getElementById("fNote").value;
+            renderForm();
+            document.getElementById("fTitle").value = t;
+            document.getElementById("fNote").value = n;
+          };
+        });
+
+        const doSave = (withICS) => {
+          syncSlots();
+          const title = document.getElementById("fTitle").value.trim();
+          if (!title) { showToast("Введите название задачи"); return; }
+          const note = document.getElementById("fNote").value.trim();
+          let firstCreated = null;
+          slots.forEach(s => {
+            const conflict = hasTimeConflict(s.date, s.time);
+            const task = { id: uid(), title, date: s.date, time: s.time, priority: s.priority, note, done: false, conflict };
+            state.tasks.push(task);
+            if (!firstCreated) firstCreated = task;
+          });
+          saveState();
+          closeModal();
+          render();
+          if (withICS && firstCreated) exportTaskToICS(firstCreated);
+          else showToast(slots.length > 1 ? `Создано задач: ${slots.length}` : "Задача добавлена");
+        };
+
+        document.getElementById("btnSaveTask").onclick = () => doSave(false);
+        document.getElementById("btnSaveAndICS").onclick = () => doSave(true);
+      }
+
+      renderForm();
+    }
+
+    // --- Task Detail Modal (including overdue actions) ---
+    function openTaskDetailModal(task) {
+      const overdue = isOverdue(task);
+      openModal(`
+        <div class="modal-title">
+          <span>${overdue ? "! Просроченная задача" : "Задача"}</span>
+          <button class="icon-btn" onclick="closeModal()">✕</button>
+        </div>
+        <div class="card" style="${overdue || task.conflict ? "border-color:rgba(239,68,68,0.7);" : ""}">
+          <div style="font-size:1.05rem;font-weight:700;">${escapeHtml(task.title)}</div>
+          <div class="subtitle" style="margin-top:4px;">${formatHumanDate(task.date)} ${task.time ? "· " + task.time : "· Без времени"} · ${priorityLabel(task.priority)}</div>
+          ${task.note ? `<p style="font-size:0.88rem;margin:10px 0 0;color:#cbd5e1;">${escapeHtml(task.note)}</p>` : ""}
+        </div>
+
+        <div style="display:grid;gap:8px;">
+          ${overdue ? `<button class="btn btn-primary" id="actMoveToday" style="justify-content:center;">Перенести на сегодня</button>` : ""}
+          <button class="btn" id="actMoveOther" style="justify-content:center;">Перенести на другой день…</button>
+          <button class="btn" id="actICS" style="justify-content:center;">📅 Добавить напоминание в iPhone (.ics)</button>
+          <button class="btn btn-ok" id="actToggleDone" style="justify-content:center;">${task.done ? "Вернуть в активные" : "✓ Отметить готовой"}</button>
+          <button class="btn btn-danger" id="actDelete" style="justify-content:center;">Отменить / Удалить</button>
+        </div>
+      `);
+
+      const moveToday = document.getElementById("actMoveToday");
+      if (moveToday) moveToday.onclick = () => {
+        task.date = getTodayISO();
+        task.conflict = hasTimeConflict(task.date, task.time, task.id);
+        saveState(); closeModal(); render(); showToast("Перенесено на сегодня");
+      };
+      document.getElementById("actMoveOther").onclick = () => openRescheduleModal(task);
+      document.getElementById("actICS").onclick = () => exportTaskToICS(task);
+      document.getElementById("actToggleDone").onclick = () => {
+        task.done = !task.done; saveState(); closeModal(); render();
+      };
+      document.getElementById("actDelete").onclick = () => {
+        state.tasks = state.tasks.filter(x => x.id !== task.id);
+        saveState(); closeModal(); render(); showToast("Задача удалена");
+      };
+    }
+
+    // --- Reschedule Modal (7 days squares + 8th "...") ---
+    function openRescheduleModal(task) {
+      const base = getTodayISO();
+      let chosenDate = task.date >= base ? task.date : addDays(base, 1);
+      let showDatePicker = false;
+
+      function renderStep() {
+        let squares = "";
+        for (let i = 1; i <= 7; i++) {
+          const iso = addDays(base, i);
+          const d = fromISO(iso);
+          squares += `
+            <div class="day-sq ${chosenDate === iso ? "active" : ""}" data-sq-date="${iso}">
+              ${DOW_SHORT[d.getDay()]}
+              <strong>${d.getDate()}</strong>
+            </div>`;
+        }
+        squares += `
+          <div class="day-sq" id="sqMore">
+            Дальше
+            <strong>...</strong>
+          </div>`;
+
+        openModal(`
+          <div class="modal-title">
+            <span>Перенести: ${escapeHtml(task.title)}</span>
+            <button class="icon-btn" onclick="closeModal()">✕</button>
+          </div>
+          <div class="subtitle">Выберите день (следующие 7 дней или «...» для другой даты)</div>
+          <div class="days-8-grid">${squares}</div>
+
+          ${showDatePicker ? `
+            <div class="field">
+              <label>Произвольная дата</label>
+              <input class="input" type="date" id="customResDate" value="${chosenDate}" />
+            </div>` : ""}
+
+          <div class="grid-2">
+            <div class="field">
+              <label>Время</label>
+              <input class="input" type="time" id="resTime" value="${task.time || ""}" />
+            </div>
+            <div class="field">
+              <label>Приоритет</label>
+              <select class="input" id="resPrio">
+                <option value="low" ${task.priority==="low"?"selected":""}>Лёгкая</option>
+                <option value="medium" ${task.priority==="medium"?"selected":""}>Средняя</option>
+                <option value="high" ${task.priority==="high"?"selected":""}>Срочно / Тяжёлая</option>
+              </select>
+            </div>
+          </div>
+
+          <button class="btn btn-primary" id="btnConfirmRes" style="width:100%;justify-content:center;">Подтвердить перенос</button>
+        `);
+
+        document.querySelectorAll("[data-sq-date]").forEach(el => {
+          el.onclick = () => { chosenDate = el.dataset.sqDate; showDatePicker = false; renderStep(); };
+        });
+        document.getElementById("sqMore").onclick = () => { showDatePicker = true; renderStep(); };
+        document.getElementById("btnConfirmRes").onclick = () => {
+          const custom = document.getElementById("customResDate");
+          const targetDate = custom ? custom.value : chosenDate;
+          const newTime = document.getElementById("resTime").value;
+          const newPrio = document.getElementById("resPrio").value;
+          const conflict = hasTimeConflict(targetDate, newTime, task.id);
+
+          task.date = targetDate;
+          task.time = newTime;
+          task.priority = newPrio;
+          task.conflict = conflict;
+
+          saveState();
+          closeModal();
+          render();
+          showToast(conflict ? "! Перенесено (конфликт времени)" : "Задача перенесена");
+        };
+      }
+
+      renderStep();
+    }
+
+    // --- Unload Day Modal (keeps time/notes, flags red ! if conflict) ---
+    function openUnloadDayModal() {
+      const tasks = getTasksForDate(selectedDate).filter(t => !t.done);
+      if (!tasks.length) {
+        openModal(`
+          <div class="modal-title"><span>Разгрузить день</span><button class="icon-btn" onclick="closeModal()">✕</button></div>
+          <div class="empty-state">На этот день нет активных задач для переноса.</div>
+        `);
+        return;
+      }
+      openModal(`
+        <div class="modal-title">
+          <span>Разгрузить день</span>
+          <button class="icon-btn" onclick="closeModal()">✕</button>
+        </div>
+        <div class="subtitle" style="margin-bottom:10px;">Выберите задачи, которые нужно перекинуть (время и заметки сохранятся; при занятом слоте задача отметится красным «!»):</div>
+        <div style="display:grid;gap:8px;margin-bottom:12px;">
+          ${tasks.map(t => `
+            <label class="slot-card" style="display:flex;align-items:center;gap:10px;cursor:pointer;margin:0;">
+              <input type="checkbox" class="unload-check" value="${t.id}" />
+              <div>
+                <strong>${escapeHtml(t.title)}</strong>
+                <div class="subtitle">${t.time || "Без времени"} · ${priorityLabel(t.priority)}</div>
+              </div>
+            </label>
+          `).join("")}
+        </div>
+        <div class="field">
+          <label>На какой день перенести?</label>
+          <input class="input" type="date" id="unloadTargetDate" value="${addDays(selectedDate, 1)}" />
+        </div>
+        <button class="btn btn-primary" id="btnDoUnload" style="width:100%;justify-content:center;">Перенести выбранные</button>
+      `);
+
+      document.getElementById("btnDoUnload").onclick = () => {
+        const target = document.getElementById("unloadTargetDate").value;
+        const ids = Array.from(document.querySelectorAll(".unload-check:checked")).map(c => c.value);
+        if (!ids.length) { showToast("Выберите хотя бы одну задачу"); return; }
+        let conflicts = 0;
+        ids.forEach(id => {
+          const t = state.tasks.find(x => x.id === id);
+          if (t) {
+            t.conflict = hasTimeConflict(target, t.time, t.id);
+            if (t.conflict) conflicts++;
+            t.date = target;
+          }
+        });
+        saveState();
+        closeModal();
+        render();
+        showToast(conflicts ? `Перенесено (${conflicts} с конфликтом !)` : `Перенесено задач: ${ids.length}`);
+      };
+    }
+
+    // --- Evening Day Summary Modal ---
+    function openDaySummaryModal() {
+      const tasks = getTasksForDate(selectedDate);
+      const done = tasks.filter(t => t.done);
+      const left = tasks.filter(t => !t.done);
+      openModal(`
+        <div class="modal-title">
+          <span>Итог дня · ${formatHumanDate(selectedDate)}</span>
+          <button class="icon-btn" onclick="closeModal()">✕</button>
+        </div>
+        <div class="card">
+          <div>✅ Выполнено: <strong>${done.length}</strong></div>
+          <div style="margin-top:4px;">⏳ Осталось: <strong>${left.length}</strong></div>
+        </div>
+        ${left.length ? `
+          <div class="group-label">Разобрать оставшиеся</div>
+          ${left.map(t => `
+            <div class="slot-card" style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+              <div style="min-width:0;">
+                <div style="font-weight:600;">${escapeHtml(t.title)}</div>
+                <div class="subtitle">${t.time || "Без времени"}</div>
+              </div>
+              <button class="btn btn-sm" data-sum-move="${t.id}">Перенос</button>
+            </div>
+          `).join("")}
+        ` : `<div class="empty-state">Все задачи на этот день закрыты!</div>`}
+      `);
+
+      document.querySelectorAll("[data-sum-move]").forEach(btn => {
+        btn.onclick = () => {
+          const t = state.tasks.find(x => x.id === btn.dataset.sumMove);
+          if (t) openRescheduleModal(t);
+        };
+      });
+    }
+
+    // --- Add Goal Modal ---
+    function openAddGoalModal(scope, key) {
+      openModal(`
+        <div class="modal-title">
+          <span>Новая цель (${scope === "quarter" ? "Квартал" : "Год"})</span>
+          <button class="icon-btn" onclick="closeModal()">✕</button>
+        </div>
+        <div class="field">
+          <label>Название цели</label>
+          <input class="input" id="gTitle" placeholder="Например: Закрыть проект" />
+        </div>
+        <button class="btn btn-primary" id="btnSaveGoal" style="width:100%;justify-content:center;">Добавить цель</button>
+      `);
+      document.getElementById("btnSaveGoal").onclick = () => {
+        const title = document.getElementById("gTitle").value.trim();
+        if (!title) return;
+        state.goals.push({ id: uid(), scope, key, title, progress: 0 });
+        saveState(); closeModal(); render();
+      };
+    }
+
+    // --- Settings & JSON Backup ---
+    function openSettingsModal() {
+      openModal(`
+        <div class="modal-title">
+          <span>Настройки и резервная копия</span>
+          <button class="icon-btn" onclick="closeModal()">✕</button>
+        </div>
+        <div style="display:grid;gap:8px;">
+          <button class="btn" id="btnExportJson" style="justify-content:center;">⬇️ Экспорт данных (JSON)</button>
+          <label class="btn" style="justify-content:center;cursor:pointer;">
+            ⬆️ Импорт данных (JSON)
+            <input type="file" id="inpImportJson" accept=".json" style="display:none;" />
+          </label>
+          <button class="btn btn-danger" id="btnResetAll" style="justify-content:center;">🗑 Сбросить все данные</button>
+        </div>
+        <p class="subtitle" style="margin-top:14px;">Данные хранятся локально на вашем iPhone. Делайте экспорт JSON периодически как бэкап.</p>
+      `);
+
+      document.getElementById("btnExportJson").onclick = () => {
+        const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `horizons-backup-${getTodayISO()}.json`;
+        a.click();
+        URL.revokeObjectURL(url);
+        showToast("Бэкап JSON сохранён");
+      };
+      document.getElementById("inpImportJson").onchange = (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            const parsed = JSON.parse(reader.result);
+            if (Array.isArray(parsed.tasks)) {
+              state = parsed;
+              saveState(); closeModal(); render(); showToast("Данные восстановлены");
+            }
+          } catch { showToast("Ошибка чтения JSON"); }
+        };
+        reader.readAsText(file);
+      };
+      document.getElementById("btnResetAll").onclick = () => {
+        if (confirm("Удалить все задачи и цели?")) {
+          localStorage.removeItem(STORAGE_KEY);
+          state = loadState();
+          saveState(); closeModal(); render();
+        }
+      };
+    }
+
+    // --- Global Controls ---
+    document.querySelectorAll(".tab").forEach(btn => {
+      btn.onclick = () => { currentView = btn.dataset.view; render(); };
+    });
+    document.getElementById("btnTodayTop").onclick = () => {
+      selectedDate = getTodayISO(); currentView = "day"; render();
+    };
+    document.getElementById("btnAdd").onclick = openAddTaskModal;
+    document.getElementById("btnSettings").onclick = openSettingsModal;
+    document.getElementById("btnSummary").onclick = openDaySummaryModal;
+
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => navigator.serviceWorker.register("./sw.js").catch(() => {}));
+    }
+
+    render();
+  </script>
+</body>
+</html>
