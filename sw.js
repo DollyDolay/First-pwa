@@ -1,4 +1,4 @@
-const CACHE_NAME = "pwa-counter-cache-v1";
+const CACHE_NAME = "horizons-cache-v2";
 const ASSETS = [
   "./",
   "./index.html",
