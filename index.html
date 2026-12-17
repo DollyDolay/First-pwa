@@ -14,7 +14,7 @@
     :root {
       --bg: #0b0f17;
       --surface: #141a26;
-      --surface-solid: #151c29;
+      --surface-solid: #141a26;
       --surface-2: #1c2433;
       --border: #263044;
       --text: #f3f6fc;
@@ -221,13 +221,12 @@
       font-weight: 700;
     }
 
-    /* Swipeable Task Card without overlap or transparency bleed */
     .task-swipe-wrap {
       position: relative;
       overflow: hidden;
       border-radius: var(--radius);
       margin-bottom: 10px;
-      background: #101622;
+      background: var(--surface-solid);
       border: 1px solid var(--border);
     }
     .task-swipe-wrap.is-alert {
@@ -240,6 +239,13 @@
       justify-content: space-between;
       align-items: stretch;
       z-index: 1;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.16s ease;
+    }
+    .task-swipe-wrap.swipe-active .swipe-actions-bg {
+      opacity: 1;
+      pointer-events: auto;
     }
     .swipe-btn {
       width: 36%;
@@ -263,7 +269,7 @@
     .task-card {
       position: relative;
       z-index: 2;
-      background: var(--surface-solid);
+      background: #141a26;
       padding: 12px 14px;
       display: flex;
       align-items: flex-start;
@@ -272,10 +278,10 @@
       transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
       touch-action: pan-y;
       will-change: transform;
-      box-shadow: 0 0 0 1px rgba(255,255,255,0.02);
+      border-radius: var(--radius);
     }
     .task-card.is-alert {
-      background: #23161b;
+      background: #22161b;
     }
     .task-card.done {
       opacity: 0.62;
@@ -634,7 +640,7 @@
   </div>
 
   <script>
-    const STORAGE_KEY = "horizons_pwa_v1";
+    const STORAGE_KEY = "horizons_pwa_v2";
     const DOW_SHORT = ["Вс", "Пн", "Вт", "Ср", "Чт", "Пт", "Сб"];
     const DOW_MON = ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"];
     const MONTHS_RU = ["Январь","Февраль","Март","Апрель","Май","Июнь","Июль","Август","Сентябрь","Октябрь","Ноябрь","Декабрь"];
@@ -671,25 +677,31 @@
       return "t_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 7);
     }
 
+    function createInitialState() {
+      const today = getTodayISO();
+      return {
+        tasks: [
+          { id: uid(), title: "Тест 1", date: today, time: "", priority: "low", note: "", done: false, conflict: false },
+          { id: uid(), title: "Тест 2", date: today, time: "", priority: "medium", note: "", done: false, conflict: false },
+          { id: uid(), title: "Тест 3", date: today, time: "", priority: "high", note: "", done: false, conflict: false }
+        ],
+        goals: []
+      };
+    }
+
     function loadState() {
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
-        if (raw) return JSON.parse(raw);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && Array.isArray(parsed.tasks)) {
+            return { tasks: parsed.tasks, goals: Array.isArray(parsed.goals) ? parsed.goals : [] };
+          }
+        }
       } catch (e) {}
-      const today = getTodayISO();
-      const yest = addDays(today, -1);
-      return {
-        tasks: [
-          { id: uid(), title: "Утренняя тренировка", date: today, time: "08:30", priority: "low", note: "30 мин зал", done: true, conflict: false },
-          { id: uid(), title: "Разбор задач на неделю", date: today, time: "10:00", priority: "high", note: "Сверить ключевые сроки", done: false, conflict: false },
-          { id: uid(), title: "Купить продукты", date: today, time: "", priority: "low", note: "Напоминание без времени", done: false, conflict: false },
-          { id: uid(), title: "Закрыть старый счёт", date: yest, time: "15:00", priority: "high", note: "Пример просроченной задачи", done: false, conflict: false }
-        ],
-        goals: [
-          { id: uid(), scope: "quarter", key: `${new Date().getFullYear()}-Q${Math.floor(new Date().getMonth()/3)+1}`, title: "Запустить личный планировщик", progress: 70 },
-          { id: uid(), scope: "year", key: `${new Date().getFullYear()}`, title: "Выстроить системную рутину", progress: 45 }
-        ]
-      };
+      const initial = createInitialState();
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(initial));
+      return initial;
     }
 
     let state = loadState();
@@ -793,6 +805,8 @@
 
     function resetSwipedCard(card, instant = false) {
       if (!card) return;
+      const wrap = card.closest(".task-swipe-wrap");
+      if (wrap) wrap.classList.remove("swipe-active");
       if (instant) card.style.transition = "none";
       else card.style.transition = "transform 0.28s cubic-bezier(0.22, 1, 0.36, 1)";
       card.style.transform = "translateX(0px)";
@@ -845,8 +859,8 @@
       return `
         <div class="task-swipe-wrap ${alert ? "is-alert" : ""}" data-task-id="${t.id}">
           <div class="swipe-actions-bg">
-            <button class="swipe-btn swipe-btn-move" data-action="move" data-id="${t.id}">Перенос</button>
-            <button class="swipe-btn swipe-btn-done" data-action="done" data-id="${t.id}">Готово</button>
+            <button type="button" class="swipe-btn swipe-btn-move" data-action="move" data-id="${t.id}">Перенос</button>
+            <button type="button" class="swipe-btn swipe-btn-done" data-action="done" data-id="${t.id}">Готово</button>
           </div>
           <div class="task-card ${alert ? "is-alert" : ""} ${t.done ? "done" : ""}" data-card-id="${t.id}" data-open-dir="0">
             <div class="task-time ${t.time ? "" : "empty"}">${t.time || "Весь день"}</div>
@@ -858,7 +872,7 @@
                 ${t.note ? `<span class="badge">📝 Заметка</span>` : ""}
               </div>
             </div>
-            <button class="check-circle ${t.done ? "checked" : ""}" data-toggle-done="${t.id}">${t.done ? "✓" : ""}</button>
+            <button type="button" class="check-circle ${t.done ? "checked" : ""}" data-toggle-done="${t.id}">${t.done ? "✓" : ""}</button>
           </div>
         </div>`;
     }
@@ -1130,7 +1144,7 @@
             return;
           }
           const t = state.tasks.find(x => x.id === el.dataset.openTask);
-          if (t) openTaskDetailModal(t);
+          if (t) openTaskDetailModal(t.id);
         };
       });
 
@@ -1143,7 +1157,7 @@
       document.querySelectorAll(".swipe-btn-move").forEach(btn => {
         btn.onclick = () => {
           const t = state.tasks.find(x => x.id === btn.dataset.id);
-          if (t) openRescheduleModal(t);
+          if (t) openRescheduleModal(t.id);
         };
       });
 
@@ -1163,9 +1177,9 @@
         };
       });
 
-      // Smooth controlled swipe + tap or opposite swipe to close
       document.querySelectorAll(".task-card").forEach(card => {
         let startX = 0, startY = 0, currentX = 0, baseOffset = 0, dragging = false, moved = false;
+        const wrap = card.closest(".task-swipe-wrap");
 
         card.addEventListener("touchstart", e => {
           if (activeSwipedCard && activeSwipedCard !== card) {
@@ -1188,7 +1202,10 @@
             dragging = false;
             return;
           }
-          if (Math.abs(dx) > 6) moved = true;
+          if (Math.abs(dx) > 6) {
+            moved = true;
+            if (wrap) wrap.classList.add("swipe-active");
+          }
           const maxOffset = Math.round(card.offsetWidth * 0.36);
           const next = Math.max(-maxOffset, Math.min(maxOffset, baseOffset + dx));
           currentX = next - baseOffset;
@@ -1216,30 +1233,32 @@
             if (currentX < -snap * 0.45) {
               card.style.transform = `translateX(-${snap}px)`;
               card.dataset.openDir = "-1";
+              if (wrap) wrap.classList.add("swipe-active");
               activeSwipedCard = card;
             } else if (currentX > snap * 0.45) {
               card.style.transform = `translateX(${snap}px)`;
               card.dataset.openDir = "1";
+              if (wrap) wrap.classList.add("swipe-active");
               activeSwipedCard = card;
             } else {
               resetSwipedCard(card);
             }
           } else if (baseOffset < 0) {
-            // Открыта кнопка Готово слева: чтобы закрыть, нужно провести вправо
             if (currentX > snap * 0.35 || finalOffset > -snap * 0.35) {
               resetSwipedCard(card);
             } else {
               card.style.transform = `translateX(-${snap}px)`;
               card.dataset.openDir = "-1";
+              if (wrap) wrap.classList.add("swipe-active");
               activeSwipedCard = card;
             }
           } else if (baseOffset > 0) {
-            // Открыта кнопка Перенос справа: чтобы закрыть, нужно провести влево
             if (currentX < -snap * 0.35 || finalOffset < snap * 0.35) {
               resetSwipedCard(card);
             } else {
               card.style.transform = `translateX(${snap}px)`;
               card.dataset.openDir = "1";
+              if (wrap) wrap.classList.add("swipe-active");
               activeSwipedCard = card;
             }
           }
@@ -1273,7 +1292,7 @@
           </div>
           <div class="field">
             <label>Название задачи</label>
-            <input class="input" id="fTitle" placeholder="Например: Подготовить отчёт" />
+            <input class="input" id="fTitle" placeholder="Например: Тест 4" />
           </div>
           <div class="field">
             <label>Заметка</label>
@@ -1376,8 +1395,9 @@
           const note = document.getElementById("fNote").value.trim();
           let firstCreated = null;
           slots.forEach(s => {
-            const conflict = hasTimeConflict(s.date, s.time);
-            const task = { id: uid(), title, date: s.date, time: s.time, priority: s.priority, note, done: false, conflict };
+            const targetDate = s.date || selectedDate;
+            const conflict = hasTimeConflict(targetDate, s.time);
+            const task = { id: uid(), title, date: targetDate, time: s.time, priority: s.priority, note, done: false, conflict };
             state.tasks.push(task);
             if (!firstCreated) firstCreated = task;
           });
@@ -1395,7 +1415,9 @@
       renderForm();
     }
 
-    function openTaskDetailModal(task) {
+    function openTaskDetailModal(taskId) {
+      const task = state.tasks.find(x => x.id === taskId);
+      if (!task) return;
       const overdue = isOverdue(task);
       openModal(`
         <div class="modal-title">
@@ -1419,11 +1441,13 @@
 
       const moveToday = document.getElementById("actMoveToday");
       if (moveToday) moveToday.onclick = () => {
-        task.date = getTodayISO();
-        task.conflict = hasTimeConflict(task.date, task.time, task.id);
+        const target = getTodayISO();
+        task.date = target;
+        task.conflict = hasTimeConflict(target, task.time, task.id);
+        selectedDate = target;
         saveState(); closeModal(); render(); showToast("Перенесено на сегодня");
       };
-      document.getElementById("actMoveOther").onclick = () => openRescheduleModal(task);
+      document.getElementById("actMoveOther").onclick = () => openRescheduleModal(task.id);
       document.getElementById("actICS").onclick = () => exportTaskToICS(task);
       document.getElementById("actToggleDone").onclick = () => {
         task.done = !task.done; saveState(); closeModal(); render();
@@ -1434,7 +1458,9 @@
       };
     }
 
-    function openRescheduleModal(task) {
+    function openRescheduleModal(taskId) {
+      const task = state.tasks.find(x => x.id === taskId);
+      if (!task) return;
       const base = getTodayISO();
       let chosenDate = task.date >= base ? task.date : addDays(base, 1);
       let showDatePicker = false;
@@ -1451,7 +1477,7 @@
             </div>`;
         }
         squares += `
-          <div class="day-sq" id="sqMore">
+          <div class="day-sq ${showDatePicker ? "active" : ""}" id="sqMore">
             Дальше
             <strong>...</strong>
           </div>`;
@@ -1494,7 +1520,7 @@
         document.getElementById("sqMore").onclick = () => { showDatePicker = true; renderStep(); };
         document.getElementById("btnConfirmRes").onclick = () => {
           const custom = document.getElementById("customResDate");
-          const targetDate = custom ? custom.value : chosenDate;
+          const targetDate = (custom && custom.value) ? custom.value : chosenDate;
           const newTime = document.getElementById("resTime").value;
           const newPrio = document.getElementById("resPrio").value;
           const conflict = hasTimeConflict(targetDate, newTime, task.id);
@@ -1503,11 +1529,12 @@
           task.time = newTime;
           task.priority = newPrio;
           task.conflict = conflict;
+          selectedDate = targetDate;
 
           saveState();
           closeModal();
           render();
-          showToast(conflict ? "! Перенесено (конфликт времени)" : "Задача перенесена");
+          showToast(conflict ? "! Перенесено (конфликт времени)" : `Перенесено на ${formatHumanDate(targetDate)}`);
         };
       }
 
@@ -1548,7 +1575,7 @@
       `);
 
       document.getElementById("btnDoUnload").onclick = () => {
-        const target = document.getElementById("unloadTargetDate").value;
+        const target = document.getElementById("unloadTargetDate").value || addDays(selectedDate, 1);
         const ids = Array.from(document.querySelectorAll(".unload-check:checked")).map(c => c.value);
         if (!ids.length) { showToast("Выберите хотя бы одну задачу"); return; }
         let conflicts = 0;
@@ -1560,6 +1587,7 @@
             t.date = target;
           }
         });
+        selectedDate = target;
         saveState();
         closeModal();
         render();
@@ -1595,10 +1623,7 @@
       `);
 
       document.querySelectorAll("[data-sum-move]").forEach(btn => {
-        btn.onclick = () => {
-          const t = state.tasks.find(x => x.id === btn.dataset.sumMove);
-          if (t) openRescheduleModal(t);
-        };
+        btn.onclick = () => openRescheduleModal(btn.dataset.sumMove);
       });
     }
 
@@ -1610,7 +1635,7 @@
         </div>
         <div class="field">
           <label>Название цели</label>
-          <input class="input" id="gTitle" placeholder="Например: Закрыть проект" />
+          <input class="input" id="gTitle" placeholder="Например: Цель 1" />
         </div>
         <button class="btn btn-primary" id="btnSaveGoal" style="width:100%;justify-content:center;">Добавить цель</button>
       `);
@@ -1657,7 +1682,7 @@
           try {
             const parsed = JSON.parse(reader.result);
             if (Array.isArray(parsed.tasks)) {
-              state = parsed;
+              state = { tasks: parsed.tasks, goals: Array.isArray(parsed.goals) ? parsed.goals : [] };
               saveState(); closeModal(); render(); showToast("Данные восстановлены");
             }
           } catch { showToast("Ошибка чтения JSON"); }
@@ -1665,10 +1690,10 @@
         reader.readAsText(file);
       };
       document.getElementById("btnResetAll").onclick = () => {
-        if (confirm("Удалить все задачи и цели?")) {
+        if (confirm("Сбросить задачи к Тест 1, Тест 2, Тест 3?")) {
           localStorage.removeItem(STORAGE_KEY);
-          state = loadState();
-          saveState(); closeModal(); render();
+          state = createInitialState();
+          saveState(); closeModal(); render(); showToast("Сброшено до Тест 1–3");
         }
       };
     }
