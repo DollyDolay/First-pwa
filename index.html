@@ -55,7 +55,7 @@
     .app {
       max-width: 520px;
       margin: 0 auto;
-      padding: calc(10px + env(safe-area-inset-top)) 14px calc(134px + env(safe-area-inset-bottom));
+      padding: calc(10px + env(safe-area-inset-top)) 14px calc(136px + env(safe-area-inset-bottom));
     }
 
     .topbar {
@@ -122,17 +122,6 @@
       font-size: 1.35rem;
       font-weight: 700;
       margin: 0;
-    }
-    .year-divider {
-      font-size: 1.22rem;
-      font-weight: 700;
-      margin: 24px 0 10px;
-      padding-top: 14px;
-      border-top: 1px solid var(--border);
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
     }
     .subtitle {
       font-size: 0.82rem;
@@ -230,6 +219,12 @@
       color: var(--muted);
       margin: 16px 0 8px;
       font-weight: 700;
+    }
+
+    .horizon-divider {
+      margin: 28px 0 14px;
+      padding-top: 18px;
+      border-top: 1px solid var(--border);
     }
 
     .task-swipe-wrap {
@@ -432,51 +427,53 @@
       transition: width 0.25s ease;
     }
 
-    /* Bottom Word Bar + Dock */
-    .bottom-stack {
+    .word-bar {
       position: fixed;
-      left: 0;
-      right: 0;
-      bottom: 0;
-      padding: 6px 14px calc(14px + env(safe-area-inset-bottom));
-      background: linear-gradient(to top, rgba(11,15,23,0.98) 72%, rgba(11,15,23,0));
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 10px;
-      z-index: 40;
-    }
-    .word-pill {
-      width: 100%;
-      max-width: 492px;
-      background: rgba(20, 26, 38, 0.96);
+      left: 50%;
+      transform: translateX(-50%);
+      bottom: calc(74px + env(safe-area-inset-bottom));
+      max-width: calc(100% - 28px);
+      background: rgba(20, 26, 38, 0.94);
       border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 6px 12px;
+      border-radius: 999px;
+      padding: 6px 14px;
+      font-size: 0.78rem;
+      color: var(--text);
       display: flex;
       align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      font-size: 0.78rem;
+      gap: 6px;
+      z-index: 41;
       cursor: pointer;
-    }
-    .word-pair {
-      font-weight: 700;
-      color: var(--text);
+      backdrop-filter: blur(8px);
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
     }
-    .word-topic {
-      font-size: 0.68rem;
-      color: var(--muted);
-      white-space: nowrap;
+    .word-bar .w-en {
+      font-weight: 700;
+      color: #93c5fd;
     }
+    .word-bar .w-sep {
+      color: var(--muted);
+    }
+    .word-bar .w-ru {
+      color: var(--text);
+      font-weight: 500;
+    }
+
     .bottom-dock {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      padding: 10px 24px calc(14px + env(safe-area-inset-bottom));
+      background: linear-gradient(to top, rgba(11,15,23,0.98) 65%, rgba(11,15,23,0));
       display: flex;
       align-items: center;
       justify-content: center;
       gap: 28px;
+      z-index: 40;
     }
     .dock-btn {
       width: 44px;
@@ -540,7 +537,6 @@
     }
     .field {
       min-width: 0;
-      width: 100%;
       margin-bottom: 12px;
       display: flex;
       flex-direction: column;
@@ -551,23 +547,55 @@
       color: var(--muted);
       margin-bottom: 5px;
       font-weight: 600;
+    }
+
+    /* Изолированная строка из двух независимых полей (Время / Приоритет / Дата) */
+    .row-split {
+      display: flex;
+      flex-direction: row;
+      gap: 12px;
+      width: 100%;
+      margin-bottom: 12px;
+    }
+    .field-half {
+      flex: 1 1 0%;
+      min-width: 0;
+      max-width: 50%;
+      display: flex;
+      flex-direction: column;
+    }
+    .field-half label {
+      display: block;
+      font-size: 0.76rem;
+      color: var(--muted);
+      margin-bottom: 5px;
+      font-weight: 600;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
     }
+
     .input {
       display: block;
-      width: 100%;
-      min-width: 0;
-      max-width: 100%;
-      height: 40px;
+      width: 100% !important;
+      min-width: 0 !important;
+      max-width: 100% !important;
+      height: 42px;
       background: var(--surface-2);
       border: 1px solid var(--border);
       border-radius: 12px;
       color: var(--text);
       padding: 0 10px;
-      font-size: 0.86rem;
-      line-height: 38px;
+      font-size: 0.88rem;
+      line-height: 40px;
+      -webkit-appearance: none;
+      appearance: none;
+      margin: 0;
+    }
+    input[type="time"].input,
+    input[type="date"].input {
+      text-align: left;
+      padding: 0 10px;
     }
     textarea.input {
       height: auto;
@@ -575,27 +603,17 @@
       padding: 9px 10px;
     }
     select.input {
-      appearance: none;
-      -webkit-appearance: none;
-      padding-right: 26px;
+      padding-right: 28px;
       background-image: linear-gradient(45deg, transparent 50%, var(--muted) 50%), linear-gradient(135deg, var(--muted) 50%, transparent 50%);
-      background-position: calc(100% - 13px) 16px, calc(100% - 8px) 16px;
+      background-position: calc(100% - 14px) 17px, calc(100% - 9px) 17px;
       background-size: 5px 5px, 5px 5px;
       background-repeat: no-repeat;
     }
-    .inline-pair {
+
+    .grid-2 {
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
-      column-gap: 14px;
-      row-gap: 10px;
-      align-items: start;
-      width: 100%;
-    }
-    .inline-col {
-      min-width: 0;
-      width: 100%;
-      display: flex;
-      flex-direction: column;
+      gap: 10px;
     }
     .slot-card {
       background: var(--surface-2);
@@ -693,16 +711,16 @@
     <main id="viewContainer"></main>
   </div>
 
-  <div class="bottom-stack">
-    <div class="word-pill" id="wordPill" title="Нажмите для справки по слову">
-      <span class="word-pair" id="wordPair">focus / фокус</span>
-      <span class="word-topic" id="wordTopic">Фокус</span>
-    </div>
-    <div class="bottom-dock">
-      <button class="dock-btn" id="btnSettings" title="Настройки и бэкап">⚙️</button>
-      <button class="fab" id="btnAdd" title="Новая задача">+</button>
-      <button class="dock-btn" id="btnSummary" title="Итог дня">📊</button>
-    </div>
+  <div class="word-bar" id="wordBar" title="Слово меняется каждые полдня, тема — каждую неделю">
+    <span class="w-en" id="wordEn">focus</span>
+    <span class="w-sep">/</span>
+    <span class="w-ru" id="wordRu">фокус</span>
+  </div>
+
+  <div class="bottom-dock">
+    <button class="dock-btn" id="btnSettings" title="Настройки и бэкап">⚙️</button>
+    <button class="fab" id="btnAdd" title="Новая задача">+</button>
+    <button class="dock-btn" id="btnSummary" title="Итог дня">📊</button>
   </div>
 
   <div class="modal-backdrop" id="modalBackdrop">
@@ -716,61 +734,103 @@
     const MONTHS_RU = ["Январь","Февраль","Март","Апрель","Май","Июнь","Июль","Август","Сентябрь","Октябрь","Ноябрь","Декабрь"];
     const MONTHS_GEN = ["января","февраля","марта","апреля","мая","июня","июля","августа","сентября","октября","ноября","декабря"];
 
-    // Weekly themed word packs (2 words per week: AM + PM)
-    const WEEKLY_WORD_THEMES = [
+    // Еженедельные тематические паки слов (смена слова каждые полдня, смена темы каждую неделю)
+    const WORD_THEMES = [
       {
-        topic: "Фокус",
+        theme: "Фокус и продуктивность",
         words: [
-          { en: "focus", ru: "фокус", ex: "Stay focused on one task at a time." },
-          { en: "clarity", ru: "ясность", ex: "Clarity turns ideas into action." }
+          ["focus", "фокус", "[ˈfəʊkəs]"],
+          ["momentum", "импульс", "[məˈmentəm]"],
+          ["clarity", "ясность", "[ˈklærəti]"],
+          ["leverage", "рычаг (эффект)", "[ˈlevərɪdʒ]"],
+          ["outcome", "результат", "[ˈaʊtkʌm]"],
+          ["effort", "усилие", "[ˈefət]"],
+          ["impact", "влияние", "[ˈɪmpækt]"],
+          ["progress", "прогресс", "[ˈprəʊɡres]"],
+          ["steady", "устойчивый", "[ˈstedi]"],
+          ["refine", "оттачивать", "[rɪˈfaɪn]"],
+          ["execute", "выполнять", "[ˈeksɪkjuːt]"],
+          ["priority", "приоритет", "[praɪˈɒrəti]"],
+          ["output", "выработка", "[ˈaʊtpʊt]"],
+          ["essential", "существенный", "[ɪˈsenʃl]"]
         ]
       },
       {
-        topic: "Время",
+        theme: "Время и планирование",
         words: [
-          { en: "pace", ru: "темп", ex: "Keep a steady pace through the day." },
-          { en: "horizon", ru: "горизонт", ex: "Plan ahead with a wide horizon." }
+          ["horizon", "горизонт", "[həˈraɪzn]"],
+          ["buffer", "запас времени", "[ˈbʌfə]"],
+          ["schedule", "расписание", "[ˈʃedjuːl]"],
+          ["deadline", "срок", "[ˈdedlaɪn]"],
+          ["postpone", "откладывать", "[pəʊstˈpəʊn]"],
+          ["advance", "продвигать", "[ədˈvɑːns]"],
+          ["milestone", "веха", "[ˈmaɪlstəʊn]"],
+          ["allocate", "распределять", "[ˈæləkeɪt]"],
+          ["sequence", "последовательность", "[ˈsiːkwəns]"],
+          ["pacing", "темп", "[ˈpeɪsɪŋ]"],
+          ["upcoming", "предстоящий", "[ˌʌpˈkʌmɪŋ]"],
+          ["overdue", "просроченный", "[ˌəʊvəˈdjuː]"],
+          ["timeline", "график", "[ˈtaɪmlaɪn]"],
+          ["foresight", "предвидение", "[ˈfɔːsaɪt]"]
         ]
       },
       {
-        topic: "Привычки",
+        theme: "Привычки и дисциплина",
         words: [
-          { en: "habit", ru: "привычка", ex: "Small habits shape every week." },
-          { en: "routine", ru: "рутина", ex: "A calm routine saves mental energy." }
+          ["habit", "привычка", "[ˈhæbɪt]"],
+          ["routine", "рутина", "[ruːˈtiːn]"],
+          ["consistency", "постоянство", "[kənˈsɪstənsi]"],
+          ["trigger", "триггер", "[ˈtrɪɡə]"],
+          ["restraint", "сдержанность", "[rɪˈstreɪnt]"],
+          ["anchor", "якорь", "[ˈæŋkə]"],
+          ["persistence", "упорство", "[pəˈsɪstəns]"],
+          ["resolve", "решимость", "[rɪˈzɒlv]"],
+          ["friction", "трение (помеха)", "[ˈfrɪkʃn]"],
+          ["compound", "накапливаться", "[ˈkɒmpaʊnd]"],
+          ["reset", "перезагрузка", "[ˌriːˈset]"],
+          ["baseline", "базовый уровень", "[ˈbeɪslaɪn]"],
+          ["boundary", "граница", "[ˈbaʊndri]"],
+          ["sustain", "поддерживать", "[səˈsteɪn]"]
         ]
       },
       {
-        topic: "Решения",
+        theme: "Решения и ясность",
         words: [
-          { en: "priority", ru: "приоритет", ex: "Pick your top priority early." },
-          { en: "momentum", ru: "импульс", ex: "Finish one step to build momentum." }
+          ["trade-off", "компромисс", "[ˈtreɪdɒf]"],
+          ["constraint", "ограничение", "[kənˈstreɪnt]"],
+          ["insight", "инсайт", "[ˈɪnsaɪt]"],
+          ["approach", "подход", "[əˈprəʊtʃ]"],
+          ["context", "контекст", "[ˈkɒntekst]"],
+          ["option", "вариант", "[ˈɒpʃn]"],
+          ["criteria", "критерии", "[kraɪˈtɪəriə]"],
+          ["verify", "проверять", "[ˈverɪfaɪ]"],
+          ["simplify", "упрощать", "[ˈsɪmplɪfaɪ]"],
+          ["distill", "выжимать суть", "[dɪˈstɪl]"],
+          ["perspective", "взгляд", "[pəˈspektɪv]"],
+          ["assumption", "допущение", "[əˈsʌmpʃn]"],
+          ["deliberate", "обдуманный", "[dɪˈlɪbərət]"],
+          ["pivot", "разворот", "[ˈpɪvət]"]
         ]
       }
     ];
 
-    function getHalfDayWord() {
+    function getCurrentWordInfo() {
       const now = new Date();
       const startOfYear = new Date(now.getFullYear(), 0, 1);
-      const dayOfYear = Math.floor((now - startOfYear) / 86400000);
-      const weekIndex = Math.floor(dayOfYear / 7);
-      const theme = WEEKLY_WORD_THEMES[weekIndex % WEEKLY_WORD_THEMES.length];
-      const halfSlot = now.getHours() < 12 ? 0 : 1;
-      const entry = theme.words[halfSlot % theme.words.length];
-      return {
-        en: entry.en,
-        ru: entry.ru,
-        ex: entry.ex,
-        topic: theme.topic,
-        period: halfSlot === 0 ? "1-я пол. дня" : "2-я пол. дня"
-      };
+      const diffDays = Math.floor((now - startOfYear) / 86400000);
+      const weekIndex = Math.floor(diffDays / 7);
+      const themeObj = WORD_THEMES[weekIndex % WORD_THEMES.length];
+      const dayOfWeek = diffDays % 7;
+      const halfOfDay = now.getHours() < 12 ? 0 : 1;
+      const wordIndex = (dayOfWeek * 2 + halfOfDay) % themeObj.words.length;
+      const [en, ru, tr] = themeObj.words[wordIndex];
+      return { en, ru, tr, theme: themeObj.theme, half: halfOfDay === 0 ? "Утро / День" : "Вечер" };
     }
 
     function updateWordBar() {
-      const w = getHalfDayWord();
-      const pairEl = document.getElementById("wordPair");
-      const topicEl = document.getElementById("wordTopic");
-      if (pairEl) pairEl.textContent = `${w.en} / ${w.ru}`;
-      if (topicEl) topicEl.textContent = `${w.topic} · ${w.period}`;
+      const info = getCurrentWordInfo();
+      document.getElementById("wordEn").textContent = info.en;
+      document.getElementById("wordRu").textContent = info.ru;
     }
 
     const pad = n => String(n).padStart(2, "0");
@@ -908,13 +968,9 @@
           <div style="font-size:1rem;font-weight:700;">Точно задача завершена?</div>
           <div class="subtitle" style="margin-top:6px;color:var(--text);">${escapeHtml(task.title)}</div>
         </div>
-        <div class="inline-pair">
-          <div class="inline-col">
-            <button type="button" class="btn btn-ok" id="btnConfirmYes" style="justify-content:center;padding:12px;">Да</button>
-          </div>
-          <div class="inline-col">
-            <button type="button" class="btn" id="btnConfirmNo" style="justify-content:center;padding:12px;">Нет</button>
-          </div>
+        <div class="grid-2">
+          <button type="button" class="btn btn-ok" id="btnConfirmYes" style="justify-content:center;padding:12px;">Да</button>
+          <button type="button" class="btn" id="btnConfirmNo" style="justify-content:center;padding:12px;">Нет</button>
         </div>
       `);
 
@@ -988,7 +1044,6 @@
 
     function render() {
       activeSwipedCard = null;
-      updateWordBar();
       document.querySelectorAll(".tab").forEach(btn => {
         btn.classList.toggle("active", btn.dataset.view === currentView);
       });
@@ -999,6 +1054,7 @@
       else if (currentView === "quarter") container.innerHTML = renderQuarterView();
       else container.innerHTML = renderYearView();
 
+      updateWordBar();
       bindViewEvents();
     }
 
@@ -1169,7 +1225,7 @@
       `;
     }
 
-    function renderQuarterBlock(y, q) {
+    function renderQuarterBlock(y, q, isFirst) {
       const qKey = `${y}-Q${q}`;
       const startM = (q - 1) * 3;
       const goals = state.goals.filter(g => g.scope === "quarter" && g.key === qKey);
@@ -1190,40 +1246,33 @@
       }
 
       return `
-        <div class="section-head" style="margin-top:14px;">
-          <div>
-            <h2 class="title-lg" style="font-size:1.15rem;">${q}-й квартал ${y}</h2>
-            <div class="subtitle">Месяцы и цели квартала</div>
+        <div class="${isFirst ? "" : "horizon-divider"}">
+          <div class="section-head">
+            <div>
+              <h2 class="title-lg">${q}-й квартал ${y}</h2>
+              <div class="subtitle">Цели квартала и плотность по месяцам</div>
+            </div>
+            <button class="btn btn-sm btn-primary" data-add-goal="quarter" data-goal-key="${qKey}">+ Цель</button>
           </div>
-          <button class="btn btn-sm btn-primary" data-add-goal="quarter" data-goal-key="${qKey}">+ Цель</button>
-        </div>
-        <div style="display:grid;gap:10px;">${monthsHtml}</div>
-        <div class="group-label">Цели (${q}-й квартал ${y})</div>
-        ${goals.length ? goals.map(renderGoalCard).join("") : `<div class="empty-state">Целей на ${q}-й квартал ${y} пока нет</div>`}
-      `;
+          <div class="group-label">Месяцы квартала</div>
+          <div style="display:grid;gap:10px;">${monthsHtml}</div>
+          <div class="group-label">Цели квартала</div>
+          ${goals.length ? goals.map(renderGoalCard).join("") : `<div class="empty-state">Добавьте главные цели на ${q}-й квартал ${y}</div>`}
+        </div>`;
     }
 
     function renderQuarterView() {
-      const q2026 = [1, 2, 3, 4].map(q => renderQuarterBlock(2026, q)).join("");
-      const q2027 = [1, 2, 3, 4].map(q => renderQuarterBlock(2027, q)).join("");
-
-      return `
-        <div class="section-head">
-          <div>
-            <h1 class="title-lg">Кварталы · 2026–2027</h1>
-            <div class="subtitle">Непрерывная лента кварталов, месяцев и целей</div>
-          </div>
-        </div>
-        ${q2026}
-        <div class="year-divider">
-          <span>2027 год</span>
-          <span class="badge">Далее</span>
-        </div>
-        ${q2027}
-      `;
+      const list = [
+        [2026, 4],
+        [2027, 1],
+        [2027, 2],
+        [2027, 3],
+        [2027, 4]
+      ];
+      return list.map(([y, q], idx) => renderQuarterBlock(y, q, idx === 0)).join("");
     }
 
-    function renderYearBlock(y) {
+    function renderYearBlock(y, isFirst) {
       const yKey = String(y);
       const goals = state.goals.filter(g => g.scope === "year" && g.key === yKey);
 
@@ -1241,28 +1290,22 @@
       }
 
       return `
-        <div class="section-head">
-          <div>
-            <h2 class="title-lg">${y} год</h2>
-            <div class="subtitle">Плотность задач по месяцам и цели года</div>
+        <div class="${isFirst ? "" : "horizon-divider"}">
+          <div class="section-head">
+            <div>
+              <h2 class="title-lg">${y} год</h2>
+              <div class="subtitle">Обзор плотности и годовых целей</div>
+            </div>
+            <button class="btn btn-sm btn-primary" data-add-goal="year" data-goal-key="${yKey}">+ Цель</button>
           </div>
-          <button class="btn btn-sm btn-primary" data-add-goal="year" data-goal-key="${yKey}">+ Цель</button>
-        </div>
-        <div class="year-grid">${grid}</div>
-        <div class="group-label">Цели ${y} года</div>
-        ${goals.length ? goals.map(renderGoalCard).join("") : `<div class="empty-state">Добавьте ключевые цели на ${y} год</div>`}
-      `;
+          <div class="year-grid">${grid}</div>
+          <div class="group-label">Цели года</div>
+          ${goals.length ? goals.map(renderGoalCard).join("") : `<div class="empty-state">Добавьте ключевые цели на ${y} год</div>`}
+        </div>`;
     }
 
     function renderYearView() {
-      return `
-        ${renderYearBlock(2026)}
-        <div class="year-divider">
-          <span>2027 год</span>
-          <span class="badge">Планирование</span>
-        </div>
-        ${renderYearBlock(2027)}
-      `;
+      return renderYearBlock(2026, true) + renderYearBlock(2027, false);
     }
 
     function renderGoalCard(g) {
@@ -1399,9 +1442,7 @@
           const finalOffset = baseOffset + currentX;
 
           if (!moved) {
-            if (baseOffset !== 0) {
-              resetSwipedCard(card);
-            }
+            if (baseOffset !== 0) resetSwipedCard(card);
             return;
           }
 
@@ -1459,6 +1500,23 @@
       if (e.target === backdrop) closeModal();
     });
 
+    function openWordModal() {
+      const info = getCurrentWordInfo();
+      openModal(`
+        <div class="modal-title">
+          <span>Слово полудня</span>
+          <button class="icon-btn" onclick="closeModal()">✕</button>
+        </div>
+        <div class="card" style="text-align:center;">
+          <div class="badge p1" style="margin-bottom:8px;">Тема недели: ${escapeHtml(info.theme)}</div>
+          <div style="font-size:1.5rem;font-weight:800;color:#93c5fd;">${escapeHtml(info.en)}</div>
+          <div class="subtitle" style="margin-top:2px;">${escapeHtml(info.tr)}</div>
+          <div style="font-size:1.1rem;font-weight:600;margin-top:8px;">${escapeHtml(info.ru)}</div>
+          <div class="subtitle" style="margin-top:10px;">${info.half} · меняется каждые полдня</div>
+        </div>
+      `);
+    }
+
     function openAddTaskModal() {
       let multiMode = false;
       let slots = [{ date: selectedDate, time: "", priority: "medium" }];
@@ -1486,34 +1544,38 @@
           <div id="slotsWrap">
             ${slots.map((s, idx) => `
               <div class="slot-card">
-                <div class="field">
-                  <label>День ${multiMode ? idx + 1 : ""}</label>
-                  <input class="input" type="date" data-slot-date="${idx}" value="${s.date}" />
-                </div>
-                <div class="inline-pair">
-                  <div class="inline-col">
-                    <label style="font-size:0.76rem;color:var(--muted);margin-bottom:5px;font-weight:600;">Время</label>
+                <div class="row-split">
+                  <div class="field-half">
+                    <label>День ${multiMode ? idx + 1 : ""}</label>
+                    <input class="input" type="date" data-slot-date="${idx}" value="${s.date}" />
+                  </div>
+                  <div class="field-half">
+                    <label>Время (необяз.)</label>
                     <input class="input" type="time" data-slot-time="${idx}" value="${s.time}" />
                   </div>
-                  <div class="inline-col">
-                    <label style="font-size:0.76rem;color:var(--muted);margin-bottom:5px;font-weight:600;">Приоритет</label>
+                </div>
+                <div class="row-split" style="margin-bottom:0;align-items:flex-end;">
+                  <div class="field-half">
+                    <label>Приоритет / срочность</label>
                     <select class="input" data-slot-prio="${idx}">
                       <option value="low" ${s.priority==="low"?"selected":""}>Лёгкая</option>
                       <option value="medium" ${s.priority==="medium"?"selected":""}>Средняя</option>
-                      <option value="high" ${s.priority==="high"?"selected":""}>Срочно</option>
+                      <option value="high" ${s.priority==="high"?"selected":""}>Срочно / Тяжёлая</option>
                     </select>
                   </div>
+                  <div class="field-half">
+                    ${multiMode && slots.length > 1 ? `<button class="btn btn-danger" style="justify-content:center;width:100%;height:42px;" data-del-slot="${idx}">Удалить день</button>` : `<div></div>`}
+                  </div>
                 </div>
-                ${multiMode && slots.length > 1 ? `<div style="margin-top:10px;"><button type="button" class="btn btn-danger" style="width:100%;justify-content:center;height:38px;" data-del-slot="${idx}">Удалить день</button></div>` : ""}
               </div>
             `).join("")}
           </div>
 
-          ${multiMode ? `<button type="button" class="btn" id="btnAddSlot" style="width:100%;justify-content:center;margin-bottom:12px;">+ Добавить ещё один день</button>` : ""}
+          ${multiMode ? `<button class="btn" id="btnAddSlot" style="width:100%;justify-content:center;margin-bottom:12px;">+ Добавить ещё один день</button>` : ""}
 
           <div class="btn-row" style="margin-top:14px;">
-            <button type="button" class="btn btn-primary" id="btnSaveTask" style="flex:1;justify-content:center;">Сохранить</button>
-            <button type="button" class="btn" id="btnSaveAndICS">📅 + Напоминание iPhone</button>
+            <button class="btn btn-primary" id="btnSaveTask" style="flex:1;justify-content:center;">Сохранить</button>
+            <button class="btn" id="btnSaveAndICS">📅 + Напоминание iPhone</button>
           </div>
         `);
 
@@ -1603,7 +1665,8 @@
         </div>
         <div class="card" style="${overdue || task.conflict ? "border-color:rgba(239,68,68,0.7);" : ""}">
           <div style="font-size:1.05rem;font-weight:700;">${escapeHtml(task.title)}</div>
-          <div class="subtitle" style="margin-top:4px;">${formatHumanDate(task.date)}${task.time ? "· " + task.time : "· Без времени"} · ${priorityLabel(task.priority)}</div>${task.note ? `<p style="font-size:0.88rem;margin:10px 0 0;color:#cbd5e1;">${escapeHtml(task.note)}</p>` : ""}
+          <div class="subtitle" style="margin-top:4px;">${formatHumanDate(task.date)} ${task.time ? "· " + task.time : "· Без времени"} · ${priorityLabel(task.priority)}</div>
+          ${task.note ? `<p style="font-size:0.88rem;margin:10px 0 0;color:#cbd5e1;">${escapeHtml(task.note)}</p>` : ""}
         </div>
 
         <div style="display:grid;gap:8px;">
@@ -1670,22 +1733,22 @@
               <input class="input" type="date" id="customResDate" value="${chosenDate}" />
             </div>` : ""}
 
-          <div class="inline-pair" style="margin-bottom:14px;">
-            <div class="inline-col">
-              <label style="font-size:0.76rem;color:var(--muted);margin-bottom:5px;font-weight:600;">Время</label>
+          <div class="row-split">
+            <div class="field-half">
+              <label>Время</label>
               <input class="input" type="time" id="resTime" value="${task.time || ""}" />
             </div>
-            <div class="inline-col">
-              <label style="font-size:0.76rem;color:var(--muted);margin-bottom:5px;font-weight:600;">Приоритет</label>
+            <div class="field-half">
+              <label>Приоритет</label>
               <select class="input" id="resPrio">
                 <option value="low" ${task.priority==="low"?"selected":""}>Лёгкая</option>
                 <option value="medium" ${task.priority==="medium"?"selected":""}>Средняя</option>
-                <option value="high" ${task.priority==="high"?"selected":""}>Срочно</option>
+                <option value="high" ${task.priority==="high"?"selected":""}>Срочно / Тяжёлая</option>
               </select>
             </div>
           </div>
 
-          <button type="button" class="btn btn-primary" id="btnConfirmRes" style="width:100%;justify-content:center;">Подтвердить перенос</button>
+          <button class="btn btn-primary" id="btnConfirmRes" style="width:100%;justify-content:center;">Подтвердить перенос</button>
         `);
 
         document.querySelectorAll("[data-sq-date]").forEach(el => {
@@ -1823,4 +1886,73 @@
       openModal(`
         <div class="modal-title">
           <span>Настройки и резервная копия</span>
-          <button class="icon-btn" onclick="closeModal()">✕</button
+          <button class="icon-btn" onclick="closeModal()">✕</button>
+        </div>
+        <div style="display:grid;gap:8px;">
+          <button class="btn" id="btnExportJson" style="justify-content:center;">⬇️ Экспорт данных (JSON)</button>
+          <label class="btn" style="justify-content:center;cursor:pointer;">
+            ⬆️ Импорт данных (JSON)
+            <input type="file" id="inpImportJson" accept=".json" style="display:none;" />
+          </label>
+          <button class="btn btn-danger" id="btnResetAll" style="justify-content:center;">🗑 Сбросить все данные</button>
+        </div>
+        <p class="subtitle" style="margin-top:14px;">Данные хранятся локально на вашем iPhone. Делайте экспорт JSON периодически как бэкап.</p>
+      `);
+
+      document.getElementById("btnExportJson").onclick = () => {
+        const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `horizons-backup-${getTodayISO()}.json`;
+        a.click();
+        URL.revokeObjectURL(url);
+        showToast("Бэкап JSON сохранён");
+      };
+      document.getElementById("inpImportJson").onchange = (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            const parsed = JSON.parse(reader.result);
+            if (Array.isArray(parsed.tasks)) {
+              state = {
+                tasks: parsed.tasks.filter(t => !t.done),
+                completedCount: Number(parsed.completedCount || 0),
+                goals: Array.isArray(parsed.goals) ? parsed.goals : []
+              };
+              saveState(); closeModal(); render(); showToast("Данные восстановлены");
+            }
+          } catch { showToast("Ошибка чтения JSON"); }
+        };
+        reader.readAsText(file);
+      };
+      document.getElementById("btnResetAll").onclick = () => {
+        if (confirm("Сбросить задачи к Тест 1, Тест 2, Тест 3?")) {
+          localStorage.removeItem(STORAGE_KEY);
+          state = createInitialState();
+          saveState(); closeModal(); render(); showToast("Сброшено до Тест 1–3");
+        }
+      };
+    }
+
+    document.querySelectorAll(".tab").forEach(btn => {
+      btn.onclick = () => { currentView = btn.dataset.view; render(); };
+    });
+    document.getElementById("btnTodayTop").onclick = () => {
+      selectedDate = getTodayISO(); currentView = "day"; render();
+    };
+    document.getElementById("btnAdd").onclick = openAddTaskModal;
+    document.getElementById("btnSettings").onclick = openSettingsModal;
+    document.getElementById("btnSummary").onclick = openDaySummaryModal;
+    document.getElementById("wordBar").onclick = openWordModal;
+
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => navigator.serviceWorker.register("./sw.js").catch(() => {}));
+    }
+
+    render();
+  </script>
+</body>
+</html>
