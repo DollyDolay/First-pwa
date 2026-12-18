@@ -8,7 +8,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Horizons" />
   <link rel="apple-touch-icon" href="icon-192.png" />
-  <link rel="manifest" href="manifest.json" />
+  <link rel="manifest" href="./manifest.json" />
   <title>Horizons</title>
   <style>
     :root {
@@ -549,7 +549,6 @@
       font-weight: 600;
     }
 
-    /* Изолированная строка из двух независимых полей (Время / Приоритет / Дата) */
     .row-split {
       display: flex;
       flex-direction: row;
@@ -701,9 +700,9 @@
     </div>
 
     <nav class="tabs" id="tabs">
-      <button class="tab active" data-view="day">День</button>
+      <button class="tab" data-view="day">День</button>
       <button class="tab" data-view="week">Неделя</button>
-      <button class="tab" data-view="month">Месяц</button>
+      <button class="tab active" data-view="month">Месяц</button>
       <button class="tab" data-view="quarter">Квартал</button>
       <button class="tab" data-view="year">Год</button>
     </nav>
@@ -729,12 +728,12 @@
 
   <script>
     const STORAGE_KEY = "horizons_pwa_v2";
+    const WORD_OVERRIDE_KEY = "horizons_word_override_v1";
     const DOW_SHORT = ["Вс", "Пн", "Вт", "Ср", "Чт", "Пт", "Сб"];
     const DOW_MON = ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"];
     const MONTHS_RU = ["Январь","Февраль","Март","Апрель","Май","Июнь","Июль","Август","Сентябрь","Октябрь","Ноябрь","Декабрь"];
     const MONTHS_GEN = ["января","февраля","марта","апреля","мая","июня","июля","августа","сентября","октября","ноября","декабря"];
 
-    // Еженедельные тематические паки слов (смена слова каждые полдня, смена темы каждую неделю)
     const WORD_THEMES = [
       {
         theme: "Фокус и продуктивность",
@@ -814,6 +813,15 @@
       }
     ];
 
+    function getHalfDaySlotKey() {
+      const now = new Date();
+      const y = now.getFullYear();
+      const m = String(now.getMonth() + 1).padStart(2, "0");
+      const d = String(now.getDate()).padStart(2, "0");
+      const half = now.getHours() < 12 ? "AM" : "PM";
+      return `${y}-${m}-${d}-${half}`;
+    }
+
     function getCurrentWordInfo() {
       const now = new Date();
       const startOfYear = new Date(now.getFullYear(), 0, 1);
@@ -822,9 +830,41 @@
       const themeObj = WORD_THEMES[weekIndex % WORD_THEMES.length];
       const dayOfWeek = diffDays % 7;
       const halfOfDay = now.getHours() < 12 ? 0 : 1;
-      const wordIndex = (dayOfWeek * 2 + halfOfDay) % themeObj.words.length;
+      const slotKey = getHalfDaySlotKey();
+
+      let wordIndex = (dayOfWeek * 2 + halfOfDay) % themeObj.words.length;
+      try {
+        const saved = JSON.parse(localStorage.getItem(WORD_OVERRIDE_KEY) || "null");
+        if (saved && saved.slot === slotKey && saved.weekIndex === weekIndex && typeof saved.wordIndex === "number") {
+          wordIndex = saved.wordIndex % themeObj.words.length;
+        }
+      } catch (e) {}
+
       const [en, ru, tr] = themeObj.words[wordIndex];
-      return { en, ru, tr, theme: themeObj.theme, half: halfOfDay === 0 ? "Утро / День" : "Вечер" };
+      return {
+        en,
+        ru,
+        tr,
+        theme: themeObj.theme,
+        half: halfOfDay === 0 ? "Утро / День" : "Вечер",
+        weekIndex,
+        wordIndex,
+        totalInTheme: themeObj.words.length
+      };
+    }
+
+    function refreshCurrentWord() {
+      const info = getCurrentWordInfo();
+      const nextIndex = (info.wordIndex + 1) % info.totalInTheme;
+      try {
+        localStorage.setItem(WORD_OVERRIDE_KEY, JSON.stringify({
+          slot: getHalfDaySlotKey(),
+          weekIndex: info.weekIndex,
+          wordIndex: nextIndex
+        }));
+      } catch (e) {}
+      updateWordBar();
+      openWordModal();
     }
 
     function updateWordBar() {
@@ -897,9 +937,10 @@
     }
 
     let state = loadState();
-    let currentView = "day";
+    let currentView = "month";
     let selectedDate = getTodayISO();
     let activeSwipedCard = null;
+    let lastMonthTap = { iso: "", time: 0 };
 
     function saveState() {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
@@ -1202,7 +1243,7 @@
         <div class="section-head">
           <div>
             <h1 class="title-lg">${MONTHS_RU[m]} ${y}</h1>
-            <div class="subtitle">Тепловая карта нагрузки (красный = 7+)</div>
+            <div class="subtitle">Тепловая карта · двойной тап по дню открывает задачи</div>
           </div>
           <div style="display:flex;gap:6px;">
             <button class="icon-btn" id="prevMonth">‹</button>
@@ -1328,7 +1369,18 @@
         el.onclick = () => { selectedDate = el.dataset.pickDate; render(); };
       });
       document.querySelectorAll("[data-pick-month-day]").forEach(el => {
-        el.onclick = () => { selectedDate = el.dataset.pickMonthDay; render(); };
+        el.onclick = () => {
+          const iso = el.dataset.pickMonthDay;
+          const now = Date.now();
+          const isDoubleTap = lastMonthTap.iso === iso && (now - lastMonthTap.time) < 360;
+          lastMonthTap = { iso, time: now };
+          selectedDate = iso;
+          if (isDoubleTap) {
+            lastMonthTap = { iso: "", time: 0 };
+            currentView = "day";
+          }
+          render();
+        };
       });
       document.querySelectorAll("[data-open-day]").forEach(el => {
         el.onclick = () => { selectedDate = el.dataset.openDay; currentView = "day"; render(); };
@@ -1514,7 +1566,9 @@
           <div style="font-size:1.1rem;font-weight:600;margin-top:8px;">${escapeHtml(info.ru)}</div>
           <div class="subtitle" style="margin-top:10px;">${info.half} · меняется каждые полдня</div>
         </div>
+        <button type="button" class="btn btn-primary" id="btnRefreshWord" style="width:100%;justify-content:center;">Refresh</button>
       `);
+      document.getElementById("btnRefreshWord").onclick = refreshCurrentWord;
     }
 
     function openAddTaskModal() {
@@ -1941,7 +1995,7 @@
       btn.onclick = () => { currentView = btn.dataset.view; render(); };
     });
     document.getElementById("btnTodayTop").onclick = () => {
-      selectedDate = getTodayISO(); currentView = "day"; render();
+      selectedDate = getTodayISO(); currentView = "month"; render();
     };
     document.getElementById("btnAdd").onclick = openAddTaskModal;
     document.getElementById("btnSettings").onclick = openSettingsModal;
@@ -1952,6 +2006,7 @@
       window.addEventListener("load", () => navigator.serviceWorker.register("./sw.js").catch(() => {}));
     }
 
+    currentView = "month";
     render();
   </script>
 </body>
