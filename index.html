@@ -86,7 +86,7 @@
 
     .tabs {
       display: grid;
-      grid-template-columns: repeat(5, 1fr);
+      grid-template-columns: repeat(4, 1fr);
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: 14px;
@@ -98,7 +98,7 @@
       border: none;
       background: transparent;
       color: var(--muted);
-      font-size: 0.78rem;
+      font-size: 0.8rem;
       font-weight: 600;
       padding: 8px 2px;
       border-radius: 10px;
@@ -176,6 +176,7 @@
       margin: 12px 0 16px;
     }
     .day-pill {
+      position: relative;
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: 12px;
@@ -184,9 +185,17 @@
       cursor: pointer;
       transition: transform 0.16s ease, background 0.16s ease, border-color 0.16s ease;
     }
-    .day-pill.is-today {
-      border-color: #38bdf8;
-      box-shadow: inset 0 0 0 1px #38bdf8;
+    .day-pill.is-today::after {
+      content: "";
+      position: absolute;
+      bottom: 4px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: rgba(251, 146, 60, 0.72);
+      box-shadow: 0 0 6px rgba(251, 146, 60, 0.45);
     }
     .day-pill.selected {
       background: var(--accent);
@@ -404,10 +413,6 @@
     .cal-cell.lv-2 { background: rgba(245,158,11,0.32); color: #fef3c7; }
     .cal-cell.lv-3 { background: rgba(249,115,22,0.42); color: #ffedd5; }
     .cal-cell.lv-4 { background: rgba(239,68,68,0.52); color: #fee2e2; }
-    .cal-cell.is-today {
-      outline: 2px solid #38bdf8;
-      outline-offset: -2px;
-    }
     .cal-cell.is-today::after {
       content: "";
       position: absolute;
@@ -415,7 +420,8 @@
       width: 5px;
       height: 5px;
       border-radius: 50%;
-      background: #38bdf8;
+      background: rgba(251, 146, 60, 0.72);
+      box-shadow: 0 0 6px rgba(251, 146, 60, 0.45);
     }
     .cal-cell.selected {
       border: 2px solid #60a5fa;
@@ -724,7 +730,6 @@
 
     <nav class="tabs" id="tabs">
       <button class="tab" data-view="day">День</button>
-      <button class="tab" data-view="week">Неделя</button>
       <button class="tab active" data-view="month">Месяц</button>
       <button class="tab" data-view="quarter">Квартал</button>
       <button class="tab" data-view="year">Год</button>
@@ -1113,7 +1118,6 @@
       });
       const container = document.getElementById("viewContainer");
       if (currentView === "day") container.innerHTML = renderDayView();
-      else if (currentView === "week") container.innerHTML = renderWeekView();
       else if (currentView === "month") container.innerHTML = renderMonthView();
       else if (currentView === "quarter") container.innerHTML = renderQuarterView();
       else container.innerHTML = renderYearView();
@@ -1203,42 +1207,6 @@
 
         <div class="group-label">Напоминания (без времени)</div>
         ${untimed.length ? untimed.map(renderTaskItem).join("") : `<div class="empty-state">Напоминаний на этот день нет</div>`}
-      `;
-    }
-
-    function renderWeekView() {
-      const start = startOfWeekISO(selectedDate);
-      let cards = "";
-      for (let i = 0; i < 7; i++) {
-        const iso = addDays(start, i);
-        const tasks = getTasksForDate(iso);
-        const score = getDayLoadScore(iso);
-        const lv = getLoadLevel(score);
-        const overdueCount = tasks.filter(t => isOverdue(t) || t.conflict).length;
-        cards += `
-          <div class="card" style="cursor:pointer;" data-open-day="${iso}">
-            <div class="section-head" style="margin-bottom:6px;">
-              <div>
-                <strong>${DOW_MON[i]}, ${fromISO(iso).getDate()} ${MONTHS_GEN[fromISO(iso).getMonth()]}</strong>
-                <div class="subtitle">Задач: ${tasks.length} · Нагрузка: ${score}/7 ${overdueCount ? `· <span style="color:#fca5a5;">! ${overdueCount}</span>` : ""}</div>
-              </div>
-              <span class="badge ${lv >= 4 ? "p3" : lv >= 2 ? "p2" : "p1"}">${lv >= 4 ? "Перегруз" : lv === 3 ? "Плотно" : lv === 2 ? "Средне" : lv === 1 ? "Легко" : "Свободно"}</span>
-            </div>
-            <div class="load-bar ${getLoadClass(lv)}" style="margin:6px 0 0;height:6px;"></div>
-          </div>`;
-      }
-      return `
-        <div class="section-head">
-          <div>
-            <h1 class="title-lg">Неделя</h1>
-            <div class="subtitle">${formatHumanDate(start)} — ${formatHumanDate(addDays(start, 6))}</div>
-          </div>
-          <div style="display:flex;gap:6px;">
-            <button class="icon-btn" data-shift-day="-7">‹</button>
-            <button class="icon-btn" data-shift-day="7">›</button>
-          </div>
-        </div>
-        ${cards}
       `;
     }
 
@@ -1337,7 +1305,6 @@
 
     function renderQuarterView() {
       const list = [
-        [2026, 4],
         [2027, 1],
         [2027, 2],
         [2027, 3],
@@ -1379,7 +1346,7 @@
     }
 
     function renderYearView() {
-      return renderYearBlock(2026, true) + renderYearBlock(2027, false);
+      return renderYearBlock(2027, true);
     }
 
     function renderGoalCard(g) {
@@ -1414,9 +1381,6 @@
           }
           render();
         };
-      });
-      document.querySelectorAll("[data-open-day]").forEach(el => {
-        el.onclick = () => { selectedDate = el.dataset.openDay; currentView = "day"; render(); };
       });
       document.querySelectorAll("[data-shift-day]").forEach(el => {
         el.onclick = () => { selectedDate = addDays(selectedDate, Number(el.dataset.shiftDay)); render(); };
