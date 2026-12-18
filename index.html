@@ -184,6 +184,10 @@
       cursor: pointer;
       transition: transform 0.16s ease, background 0.16s ease, border-color 0.16s ease;
     }
+    .day-pill.is-today {
+      border-color: #38bdf8;
+      box-shadow: inset 0 0 0 1px #38bdf8;
+    }
     .day-pill.selected {
       background: var(--accent);
       border-color: #60a5fa;
@@ -368,6 +372,9 @@
       color: var(--muted);
       font-weight: 600;
     }
+    .cal-dow .is-weekend {
+      color: #93c5fd;
+    }
     .cal-grid {
       display: grid;
       grid-template-columns: repeat(7, 1fr);
@@ -389,10 +396,27 @@
     }
     .cal-cell.empty { background: transparent; cursor: default; }
     .cal-cell.lv-0 { background: #1a2232; color: var(--text); }
+    .cal-cell.is-weekend:not(.lv-1):not(.lv-2):not(.lv-3):not(.lv-4) {
+      background: #162033;
+      border-color: rgba(147, 197, 253, 0.18);
+    }
     .cal-cell.lv-1 { background: rgba(34,197,94,0.28); color: #dcfce7; }
     .cal-cell.lv-2 { background: rgba(245,158,11,0.32); color: #fef3c7; }
     .cal-cell.lv-3 { background: rgba(249,115,22,0.42); color: #ffedd5; }
     .cal-cell.lv-4 { background: rgba(239,68,68,0.52); color: #fee2e2; }
+    .cal-cell.is-today {
+      outline: 2px solid #38bdf8;
+      outline-offset: -2px;
+    }
+    .cal-cell.is-today::after {
+      content: "";
+      position: absolute;
+      bottom: 4px;
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: #38bdf8;
+    }
     .cal-cell.selected {
       border: 2px solid #60a5fa;
       box-shadow: 0 0 0 2px rgba(59,130,246,0.28);
@@ -695,8 +719,7 @@
 
   <div class="app">
     <div class="topbar">
-      <div class="brand">HORIZONS <span>/ Планировщик</span></div>
-      <button class="icon-btn" id="btnTodayTop">Сегодня</button>
+      <div class="brand">HORIZONS <span>/ Planner</span></div>
     </div>
 
     <nav class="tabs" id="tabs">
@@ -1101,14 +1124,16 @@
 
     function renderWeekStrip() {
       const start = startOfWeekISO(selectedDate);
+      const todayISO = getTodayISO();
       let html = `<div class="week-strip">`;
       for (let i = 0; i < 7; i++) {
         const iso = addDays(start, i);
         const d = fromISO(iso);
         const score = getDayLoadScore(iso);
         const lv = getLoadLevel(score);
+        const isToday = iso === todayISO;
         html += `
-          <div class="day-pill ${iso === selectedDate ? "selected" : ""}" data-pick-date="${iso}">
+          <div class="day-pill ${isToday ? "is-today" : ""} ${iso === selectedDate ? "selected" : ""}" data-pick-date="${iso}">
             <div class="dow">${DOW_MON[i]}</div>
             <div class="num">${d.getDate()}</div>
             <div class="load-bar ${getLoadClass(lv)}"></div>
@@ -1223,6 +1248,11 @@
       const firstDay = new Date(y, m, 1);
       const startOffset = (firstDay.getDay() === 0 ? 6 : firstDay.getDay() - 1);
       const daysInMonth = new Date(y, m + 1, 0).getDate();
+      const todayISO = getTodayISO();
+
+      const dowHtml = DOW_MON.map((x, idx) =>
+        `<div class="${idx >= 5 ? "is-weekend" : ""}">${x}</div>`
+      ).join("");
 
       let cells = "";
       for (let i = 0; i < startOffset; i++) cells += `<div class="cal-cell empty"></div>`;
@@ -1230,9 +1260,12 @@
         const iso = `${y}-${pad(m+1)}-${pad(day)}`;
         const score = getDayLoadScore(iso);
         const lv = getLoadLevel(score);
+        const dowIdx = (startOffset + day - 1) % 7;
+        const isWeekend = dowIdx >= 5;
+        const isToday = iso === todayISO;
         const hasAlert = state.tasks.some(t => !t.done && t.date === iso && (isOverdue(t) || t.conflict));
         cells += `
-          <div class="cal-cell lv-${lv} ${iso === selectedDate ? "selected" : ""}" data-pick-month-day="${iso}">
+          <div class="cal-cell lv-${lv} ${isWeekend ? "is-weekend" : ""} ${isToday ? "is-today" : ""} ${iso === selectedDate ? "selected" : ""}" data-pick-month-day="${iso}">
             ${day}
             ${hasAlert ? `<span class="cal-dot-alert">!</span>` : ""}
           </div>`;
@@ -1252,7 +1285,7 @@
         </div>
 
         <div class="card">
-          <div class="cal-dow">${DOW_MON.map(x => `<div>${x}</div>`).join("")}</div>
+          <div class="cal-dow">${dowHtml}</div>
           <div class="cal-grid">${cells}</div>
         </div>
 
@@ -1994,9 +2027,6 @@
     document.querySelectorAll(".tab").forEach(btn => {
       btn.onclick = () => { currentView = btn.dataset.view; render(); };
     });
-    document.getElementById("btnTodayTop").onclick = () => {
-      selectedDate = getTodayISO(); currentView = "month"; render();
-    };
     document.getElementById("btnAdd").onclick = openAddTaskModal;
     document.getElementById("btnSettings").onclick = openSettingsModal;
     document.getElementById("btnSummary").onclick = openDaySummaryModal;
